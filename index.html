@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101012" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>LoomRaw Pro AI - 웹 사진 보정</title>
+  <title>LoomRaw Ultimate - 올인원 AI 사진·영상 보정</title>
   <style>
     :root {
       --bg: #0f0f11;
@@ -32,13 +32,14 @@
     /* 상단 바 */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
       gap: 6px; flex-shrink: 0;
     }
-    .brand { font-weight: 800; font-size: 14px; letter-spacing: -0.3px; display: flex; align-items: center; gap: 4px; }
+    .brand { font-weight: 800; font-size: 13px; letter-spacing: -0.3px; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .brand span { color: var(--accent); }
     .brand .pro { font-size: 9px; background: linear-gradient(135deg, #3b82f6, #ec4899); color: #fff; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
-    .top-actions { display: flex; gap: 5px; align-items: center; overflow-x: auto; }
+    .top-actions { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+    .top-actions::-webkit-scrollbar { display: none; }
     .btn {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 7px; padding: 6px 9px; font-size: 12px; font-weight: 600;
@@ -49,6 +50,7 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn.magic { background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-color: transparent; color: #fff; }
     .btn.pink { background: linear-gradient(135deg, #ec4899, #f43f5e); border-color: transparent; color: #fff; }
+    .btn.ok { background: #16a34a; border-color: #16a34a; color: #fff; }
     .btn.active { border-color: var(--accent); color: #93c5fd; background: rgba(59,130,246,0.18); }
     .btn.danger { color: #fca5a5; }
     .btn:disabled { opacity: 0.35; pointer-events: none; }
@@ -59,40 +61,58 @@
       flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
       overflow: hidden; background: #08080a; padding: 10px; touch-action: none;
     }
+    .stage-inner {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      max-width: 100%; max-height: 100%; transform-origin: center center;
+    }
     canvas#glCanvas {
-      max-width: 100%; max-height: 100%; object-fit: contain;
+      max-width: 100%; max-height: calc(100dvh - 340px); object-fit: contain;
       display: none; box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+      background-image: linear-gradient(45deg, #222 25%, transparent 25%), linear-gradient(-45deg, #222 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #222 75%), linear-gradient(-45deg, transparent 75%, #222 75%);
+      background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
     .empty-state {
-      text-align: center; color: var(--sub); padding: 28px 20px;
+      text-align: center; color: var(--sub); padding: 26px 18px;
       border: 1.5px dashed var(--border); border-radius: 14px;
-      max-width: 330px; width: 100%; cursor: pointer;
+      max-width: 340px; width: 100%; cursor: pointer;
     }
     .empty-state h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
     .empty-state p { margin: 0; font-size: 12px; line-height: 1.5; }
 
     .badge {
-      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.78); color: #fff; padding: 5px 13px;
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.8); color: #fff; padding: 5px 13px;
       border-radius: 999px; font-size: 11px; font-weight: 600;
       pointer-events: none; opacity: 0; transition: opacity 0.15s;
-      border: 1px solid rgba(255,255,255,0.18); z-index: 10; white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.18); z-index: 20; white-space: nowrap;
     }
     .badge.show { opacity: 1; }
 
     #histWrap {
       position: absolute; top: 10px; right: 10px;
       background: rgba(12,12,16,0.78); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 8px; padding: 4px; display: none; z-index: 9;
-      backdrop-filter: blur(4px);
+      border-radius: 8px; padding: 4px; display: none; z-index: 15;
     }
-    #histCanvas { width: 120px; height: 52px; display: block; }
+    #histCanvas { width: 116px; height: 50px; display: block; }
+
+    #zoomPill {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(16,16,20,0.8); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600;
+      display: none; cursor: pointer; z-index: 15; color: #93c5fd;
+    }
+
+    #camBar {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(16,16,20,0.85); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px; padding: 6px 12px; display: none; align-items: center; gap: 8px; z-index: 18;
+    }
 
     #splitBarWrap {
       position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
       background: rgba(16,16,20,0.82); border: 1px solid rgba(255,255,255,0.15);
       border-radius: 999px; padding: 5px 12px; display: none; align-items: center; gap: 8px;
-      z-index: 9; width: min(260px, 82%);
+      z-index: 16; width: min(260px, 82%);
     }
     #splitBarWrap span { font-size: 10px; color: var(--sub); font-weight: 600; white-space: nowrap; }
 
@@ -108,23 +128,23 @@
     }
     .tabs::-webkit-scrollbar { display: none; }
     .tab {
-      flex: 0 0 auto; padding: 10px 12px; text-align: center; font-size: 12px;
+      flex: 0 0 auto; padding: 10px 11px; text-align: center; font-size: 12px;
       font-weight: 600; color: var(--sub); cursor: pointer; position: relative; white-space: nowrap;
     }
     .tab.active { color: var(--text); }
     .tab.active::after {
-      content: ""; position: absolute; left: 16%; right: 16%; bottom: 0;
+      content: ""; position: absolute; left: 14%; right: 14%; bottom: 0;
       height: 2px; background: var(--accent); border-radius: 2px;
     }
     .panel-body {
-      height: 240px; overflow-y: auto; padding: 12px 14px;
+      height: 245px; overflow-y: auto; padding: 12px 14px;
       -webkit-overflow-scrolling: touch;
     }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
     /* 슬라이더 */
-    .slider-row { margin-bottom: 12px; }
+    .slider-row { margin-bottom: 11px; }
     .slider-row:last-child { margin-bottom: 4px; }
     .slider-header {
       display: flex; justify-content: space-between; align-items: center;
@@ -145,6 +165,10 @@
       background: #fff; border: 2px solid var(--accent);
       cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.5);
     }
+    input[type="color"] {
+      width: 30px; height: 24px; border: 1px solid var(--border);
+      background: none; border-radius: 5px; padding: 0; cursor: pointer;
+    }
 
     .sec-title {
       font-size: 11px; font-weight: 700; color: var(--sub); text-transform: uppercase;
@@ -153,12 +177,12 @@
     }
     .sec-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 9px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 9px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 9px; }
     .chip-btn {
       background: var(--card); border: 1px solid var(--border);
-      color: var(--text); border-radius: 7px; padding: 8px 5px;
+      color: var(--text); border-radius: 7px; padding: 8px 4px;
       font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
@@ -170,8 +194,8 @@
       border-radius: 9px; padding: 9px 10px; margin-bottom: 10px;
     }
     .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .lut-name { font-size: 11px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-    .lut-name.loaded { color: #86efac; font-weight: 600; }
+    .status-txt { font-size: 11px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .status-txt.ok { color: #86efac; font-weight: 600; }
 
     .hsl-dots { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
     .hsl-dot {
@@ -191,21 +215,19 @@
       border: 1px solid var(--border); border-radius: 8px; touch-action: none; cursor: crosshair;
     }
 
-    .face-status { font-size: 11px; color: var(--sub); }
-    .face-status.ok { color: #86efac; font-weight: 600; }
-
     /* 저장 모달 */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      display: none; align-items: center; justify-content: center; z-index: 100; padding: 18px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.74);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
     }
     .modal-backdrop.show { display: flex; }
     .modal {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; width: 100%; max-width: 340px;
+      border-radius: 14px; padding: 16px; width: 100%; max-width: 350px;
+      max-height: 90dvh; overflow-y: auto;
     }
     .modal h4 { margin: 0 0 12px; font-size: 15px; }
-    .modal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; gap: 8px; }
+    .modal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; font-size: 12px; gap: 8px; }
     .modal select, .modal input[type="text"] {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 6px; padding: 6px 8px; font-size: 12px;
@@ -216,8 +238,9 @@
       .app { flex-direction: row; flex-wrap: wrap; }
       .topbar { width: 100%; height: 50px; }
       .stage { height: calc(100dvh - 50px); flex: 1; }
+      canvas#glCanvas { max-height: calc(100dvh - 80px); }
       .controls {
-        width: 370px; height: calc(100dvh - 50px);
+        width: 380px; height: calc(100dvh - 50px);
         border-top: none; border-left: 1px solid var(--border);
       }
       .panel-body { height: auto; flex: 1; }
@@ -228,7 +251,7 @@
 <div class="app">
   <!-- 상단 바 -->
   <header class="topbar">
-    <div class="brand">Loom<span>Raw</span><span class="pro">AI PRO</span></div>
+    <div class="brand">Loom<span>Raw</span><span class="pro">ULTIMATE</span></div>
     <div class="top-actions">
       <button class="btn sm" id="btnOpen">열기</button>
       <button class="btn sm" id="btnUndo" disabled title="실행 취소">↶</button>
@@ -238,23 +261,35 @@
       <button class="btn sm danger" id="btnReset" disabled>초기화</button>
       <button class="btn sm primary" id="btnSave" disabled>저장</button>
     </div>
-    <input type="file" id="filePhoto" accept="image/*" hidden />
+    <input type="file" id="filePhoto" accept="image/*,.heic,.heif" hidden />
     <input type="file" id="fileLut" accept=".cube" hidden />
+    <input type="file" id="fileRef" accept="image/*" hidden />
+    <input type="file" id="fileOverlay" accept="image/*" hidden />
+    <input type="file" id="fileBatch" accept="image/*" multiple hidden />
+    <input type="file" id="fileVideo" accept="video/*" hidden />
   </header>
 
   <!-- 캔버스 스테이지 -->
   <main class="stage" id="stage">
     <div class="empty-state" id="emptyState">
-      <h3>사진을 선택하세요</h3>
-      <p>AI 자동보정 · 톤업 플래시 · SNOW/Meitu 필터<br>AI 얼굴 성형 · 라이트룸 Pro 전체 기능 탑재</p>
+      <h3>사진을 선택하세요 (HEIC 지원)</h3>
+      <p>AI 자동보정 · 톤업 플래시 · AI 배경흐림/누끼<br>다중 얼굴성형 · 가상 메이크업 · 브러시 · 카메라 · 일괄보정</p>
     </div>
-    <canvas id="glCanvas"></canvas>
+    <div class="stage-inner" id="stageInner">
+      <canvas id="glCanvas"></canvas>
+    </div>
     <div class="badge" id="statusBadge">원본</div>
+    <div id="zoomPill" title="탭하여 100% 복구">1.0x ↺</div>
     <div id="histWrap"><canvas id="histCanvas" width="128" height="56"></canvas></div>
     <div id="splitBarWrap">
       <span>원본</span>
       <input type="range" id="splitSlider" min="0" max="100" value="50" />
       <span>보정</span>
+    </div>
+    <div id="camBar">
+      <button class="btn sm" id="btnCamFlip">🔄 전환</button>
+      <button class="btn sm pink" id="btnCamSnap">📸 촬영</button>
+      <button class="btn sm danger" id="btnCamStop">종료</button>
     </div>
   </main>
 
@@ -268,53 +303,76 @@
       <div class="tab" data-tab="color">색상</div>
       <div class="tab" data-tab="hsl">HSL</div>
       <div class="tab" data-tab="effects">효과</div>
+      <div class="tab" data-tab="brush">🖌️ 브러시</div>
       <div class="tab" data-tab="mask">마스크</div>
       <div class="tab" data-tab="crop">자르기</div>
+      <div class="tab" data-tab="tools">📷 도구</div>
     </div>
 
     <div class="panel-body">
-      <!-- 0. 자동 / 뷰티 / AI 성형 -->
+      <!-- 0. 자동 / 뷰티 / AI 성형 / 메이크업 / 배경 -->
       <div class="tab-content active" id="tab-auto">
         <div class="grid-2">
           <button class="btn magic" id="btnAiAuto" disabled>✨ AI 자동 보정</button>
-          <button class="btn pink" id="btnQuickFlash" disabled>⚡ 톤업 플래시 원터치</button>
+          <button class="btn pink" id="btnQuickFlash" disabled>⚡ 톤업 플래시</button>
         </div>
 
-        <div class="sec-title"><span>SNOW XR / Meitu 스타일 원터치 팩</span></div>
+        <div class="sec-title"><span>SNOW XR / Meitu 원터치 팩</span></div>
         <div class="grid-3" id="beautyPresetGrid"></div>
 
-        <div class="sec-title"><span>피부 & 톤업 플래시 세부 조절</span></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">⚡ 톤업 플래시 (Tone Up Flash)</span><span class="slider-val" data-reset="toneUp">0</span></div><input type="range" id="toneUp" min="0" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">🧴 피부 매끈 보정 (Skin Smooth)</span><span class="slider-val" data-reset="skinSmooth">0</span></div><input type="range" id="skinSmooth" min="0" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">✨ 피부 미백 / 화사함 (Whiten)</span><span class="slider-val" data-reset="skinWhiten">0</span></div><input type="range" id="skinWhiten" min="0" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">🍑 생기 / 복숭아톤 (Rosy)</span><span class="slider-val" data-reset="rosy">0</span></div><input type="range" id="rosy" min="0" max="100" value="0" /></div>
+        <div class="sec-title"><span>피부 & 톤업 플래시</span></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">⚡ 톤업 플래시</span><span class="slider-val" data-reset="toneUp">0</span></div><input type="range" id="toneUp" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">🧴 피부 매끈 보정</span><span class="slider-val" data-reset="skinSmooth">0</span></div><input type="range" id="skinSmooth" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">✨ 피부 미백</span><span class="slider-val" data-reset="skinWhiten">0</span></div><input type="range" id="skinWhiten" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">🍑 생기 / 복숭아톤</span><span class="slider-val" data-reset="rosy">0</span></div><input type="range" id="rosy" min="0" max="100" value="0" /></div>
 
         <div class="sec-title">
-          <span>🤖 AI 얼굴 성형 (MediaPipe)</span>
+          <span>🤖 AI 다중 얼굴 성형 & 메이크업 (최대 3명)</span>
           <button class="btn sm magic" id="btnDetectFace" disabled>AI 얼굴 인식</button>
         </div>
         <div class="box">
           <div class="row-between" style="margin-bottom:8px;">
-            <span class="face-status" id="faceStatus">사진을 열고 [AI 얼굴 인식]을 누르세요</span>
-            <button class="btn sm danger" id="btnResetFace" style="display:none;">성형 초기화</button>
+            <span class="status-txt" id="faceStatus">사진 열고 [AI 얼굴 인식] 클릭</span>
+            <button class="btn sm danger" id="btnResetFace" style="display:none;">초기화</button>
           </div>
           <div id="faceSliders" style="opacity:0.4;pointer-events:none;">
-            <div class="slider-row"><div class="slider-header"><span class="slider-label">눈 키우기 (Eye Big)</span><span class="slider-val" data-reset="eyeBig">0</span></div><input type="range" id="eyeBig" min="0" max="100" value="0" /></div>
-            <div class="slider-row"><div class="slider-header"><span class="slider-label">턱선 V라인 (Jaw Slim)</span><span class="slider-val" data-reset="jawSlim">0</span></div><input type="range" id="jawSlim" min="0" max="100" value="0" /></div>
-            <div class="slider-row"><div class="slider-header"><span class="slider-label">얼굴 축소 (Face Slim)</span><span class="slider-val" data-reset="faceSlim">0</span></div><input type="range" id="faceSlim" min="0" max="100" value="0" /></div>
-            <div class="slider-row" style="margin-bottom:0;"><div class="slider-header"><span class="slider-label">코 축소 (Nose Slim)</span><span class="slider-val" data-reset="noseSlim">0</span></div><input type="range" id="noseSlim" min="0" max="100" value="0" /></div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">눈 키우기</span><span class="slider-val" data-reset="eyeBig">0</span></div><input type="range" id="eyeBig" min="0" max="100" value="0" /></div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">턱선 V라인</span><span class="slider-val" data-reset="jawSlim">0</span></div><input type="range" id="jawSlim" min="0" max="100" value="0" /></div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">얼굴 축소</span><span class="slider-val" data-reset="faceSlim">0</span></div><input type="range" id="faceSlim" min="0" max="100" value="0" /></div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">코 축소</span><span class="slider-val" data-reset="noseSlim">0</span></div><input type="range" id="noseSlim" min="0" max="100" value="0" /></div>
+            <div class="sec-title">
+              <span>💄 AI 가상 메이크업</span>
+              <input type="color" id="lipColor" value="#d9385a" title="립스틱 색상" />
+            </div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">립스틱 (Lip Tint)</span><span class="slider-val" data-reset="lipAmt">0</span></div><input type="range" id="lipAmt" min="0" max="100" value="0" /></div>
+            <div class="slider-row"><div class="slider-header"><span class="slider-label">블러셔 (Blush)</span><span class="slider-val" data-reset="blushAmt">0</span></div><input type="range" id="blushAmt" min="0" max="100" value="0" /></div>
+            <div class="slider-row" style="margin-bottom:0;"><div class="slider-header"><span class="slider-label">치아 미백 / 다크서클 완화</span><span class="slider-val" data-reset="eyeBright">0</span></div><input type="range" id="eyeBright" min="0" max="100" value="0" /></div>
+          </div>
+        </div>
+
+        <div class="sec-title">
+          <span>🖼️ AI 배경 흐림 & 누끼 따기</span>
+          <button class="btn sm magic" id="btnDetectSeg" disabled>AI 배경 분리</button>
+        </div>
+        <div class="box">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span class="status-txt" id="segStatus">[AI 배경 분리] 클릭 시 인물 자동 분리</span>
+            <button class="btn sm" id="btnCutout" style="display:none;">배경 투명: OFF</button>
+          </div>
+          <div id="segSliders" style="opacity:0.4;pointer-events:none;">
+            <div class="slider-row" style="margin-bottom:0;"><div class="slider-header"><span class="slider-label">배경 아웃포커싱 (보케 강도)</span><span class="slider-val" data-reset="bgBlur">0</span></div><input type="range" id="bgBlur" min="0" max="100" value="0" /></div>
           </div>
         </div>
       </div>
 
-      <!-- 1. 프리셋 / LUT -->
+      <!-- 1. 프리셋 / LUT / 색감 훔치기 -->
       <div class="tab-content" id="tab-presets">
         <div class="sec-title">
           <span>프로 필름 프리셋</span>
           <div style="display:flex;gap:4px;">
-            <button class="btn sm" id="btnSavePreset">+ 내 프리셋</button>
-            <button class="btn sm" id="btnCopyJson">설정복사</button>
-            <button class="btn sm" id="btnPasteJson">불러오기</button>
+            <button class="btn sm" id="btnSavePreset">+ 저장</button>
+            <button class="btn sm" id="btnCopyJson">복사</button>
+            <button class="btn sm" id="btnPasteJson">붙여넣기</button>
           </div>
         </div>
         <div class="grid-3" id="presetGrid"></div>
@@ -324,10 +382,13 @@
           <div class="grid-3" id="customPresetGrid"></div>
         </div>
 
-        <div class="sec-title"><span>3D LUT (.cube)</span></div>
+        <div class="sec-title">
+          <span>3D LUT (.cube)</span>
+          <button class="btn sm ok" id="btnExportCube" disabled>.cube 추출</button>
+        </div>
         <div class="box">
           <div class="row-between" style="margin-bottom:6px;">
-            <span class="lut-name" id="lutName">.cube 파일 미적용</span>
+            <span class="status-txt" id="lutName">.cube 파일 미적용</span>
             <button class="btn sm" id="btnLoadLut">불러오기</button>
             <button class="btn sm danger" id="btnClearLut" style="display:none;">제거</button>
           </div>
@@ -336,16 +397,29 @@
             <input type="range" id="lutStrength" min="0" max="100" value="100" />
           </div>
         </div>
+
+        <div class="sec-title"><span>🎨 색감 훔치기 (Color Transfer)</span></div>
+        <div class="box">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span class="status-txt" id="refName">레퍼런스 사진 미선택</span>
+            <button class="btn sm" id="btnLoadRef" disabled>사진 선택</button>
+            <button class="btn sm danger" id="btnClearRef" style="display:none;">제거</button>
+          </div>
+          <div class="slider-row" id="ctRow" style="display:none;margin-bottom:0;">
+            <div class="slider-header"><span class="slider-label">색감 이식 강도</span><span class="slider-val" data-reset="ctStrength">70%</span></div>
+            <input type="range" id="ctStrength" min="0" max="100" value="70" />
+          </div>
+        </div>
       </div>
 
       <!-- 2. 빛 -->
       <div class="tab-content" id="tab-light">
         <div class="slider-row"><div class="slider-header"><span class="slider-label">노출 (Exposure)</span><span class="slider-val" data-reset="exposure">0.00</span></div><input type="range" id="exposure" min="-200" max="200" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">대비 (Contrast)</span><span class="slider-val" data-reset="contrast">0</span></div><input type="range" id="contrast" min="-100" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">하이라이트 (Highlights)</span><span class="slider-val" data-reset="highlights">0</span></div><input type="range" id="highlights" min="-100" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">섀도우 (Shadows)</span><span class="slider-val" data-reset="shadows">0</span></div><input type="range" id="shadows" min="-100" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">흰색 계열 (Whites)</span><span class="slider-val" data-reset="whites">0</span></div><input type="range" id="whites" min="-100" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">검정 계열 (Blacks)</span><span class="slider-val" data-reset="blacks">0</span></div><input type="range" id="blacks" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">하이라이트</span><span class="slider-val" data-reset="highlights">0</span></div><input type="range" id="highlights" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">섀도우</span><span class="slider-val" data-reset="shadows">0</span></div><input type="range" id="shadows" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">흰색 계열</span><span class="slider-val" data-reset="whites">0</span></div><input type="range" id="whites" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">검정 계열</span><span class="slider-val" data-reset="blacks">0</span></div><input type="range" id="blacks" min="-100" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">페이드 (Fade)</span><span class="slider-val" data-reset="fade">0</span></div><input type="range" id="fade" min="0" max="100" value="0" /></div>
       </div>
 
@@ -357,27 +431,39 @@
             <button class="btn sm" data-curve="r" style="color:#f87171;">R</button>
             <button class="btn sm" data-curve="g" style="color:#4ade80;">G</button>
             <button class="btn sm" data-curve="b" style="color:#60a5fa;">B</button>
-            <button class="btn sm danger" id="btnResetCurve">커브 초기화</button>
+            <button class="btn sm danger" id="btnResetCurve">초기화</button>
           </div>
           <canvas id="curveCanvas" width="170" height="170"></canvas>
-          <div style="font-size:11px;color:var(--sub);">5개 포인트를 위아래로 드래그해 곡선을 조절하세요.</div>
+          <div style="font-size:11px;color:var(--sub);">5개 포인트를 위아래로 드래그하세요.</div>
         </div>
       </div>
 
-      <!-- 4. 색상 + 컬러 그레이딩 -->
+      <!-- 4. 색상 + 스포이드 + 분할톤 + 카메라보정 + 컬러 스플래시 -->
       <div class="tab-content" id="tab-color">
-        <div class="sec-title"><span>기본 색상</span></div>
+        <div class="sec-title">
+          <span>화이트밸런스 & 채도</span>
+          <button class="btn sm" id="btnWbPick" disabled>💧 스포이드 WB</button>
+        </div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">색온도 (Temp)</span><span class="slider-val" data-reset="temp">0</span></div><input type="range" id="temp" min="-100" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">색조 (Tint)</span><span class="slider-val" data-reset="tint">0</span></div><input type="range" id="tint" min="-100" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">생동감 (Vibrance)</span><span class="slider-val" data-reset="vibrance">0</span></div><input type="range" id="vibrance" min="-100" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">채도 (Saturation)</span><span class="slider-val" data-reset="saturation">0</span></div><input type="range" id="saturation" min="-100" max="100" value="0" /></div>
 
         <div class="sec-title"><span>컬러 그레이딩 / 분할 톤</span></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">하이라이트 색상 (Hue)</span><span class="slider-val" data-reset="splitHighHue">40°</span></div><input type="range" id="splitHighHue" min="0" max="360" value="40" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">하이라이트 Hue</span><span class="slider-val" data-reset="splitHighHue">40°</span></div><input type="range" id="splitHighHue" min="0" max="360" value="40" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">하이라이트 강도</span><span class="slider-val" data-reset="splitHighSat">0</span></div><input type="range" id="splitHighSat" min="0" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">섀도우 색상 (Hue)</span><span class="slider-val" data-reset="splitShadHue">215°</span></div><input type="range" id="splitShadHue" min="0" max="360" value="215" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">섀도우 Hue</span><span class="slider-val" data-reset="splitShadHue">215°</span></div><input type="range" id="splitShadHue" min="0" max="360" value="215" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">섀도우 강도</span><span class="slider-val" data-reset="splitShadSat">0</span></div><input type="range" id="splitShadSat" min="0" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">밸런스</span><span class="slider-val" data-reset="splitBalance">0</span></div><input type="range" id="splitBalance" min="-100" max="100" value="0" /></div>
+
+        <div class="sec-title"><span>카메라 보정 (RGB Calibration)</span></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">빨강 원색 (Red Primary)</span><span class="slider-val" data-reset="calR">0</span></div><input type="range" id="calR" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">초록 원색 (Green Primary)</span><span class="slider-val" data-reset="calG">0</span></div><input type="range" id="calG" min="-100" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">파랑 원색 (Blue Primary)</span><span class="slider-val" data-reset="calB">0</span></div><input type="range" id="calB" min="-100" max="100" value="0" /></div>
+
+        <div class="sec-title"><span>특정 색만 남기기 (Color Splash)</span></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">스플래시 강도 (0=끄기)</span><span class="slider-val" data-reset="splashAmt">0</span></div><input type="range" id="splashAmt" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">남길 색상 (Hue)</span><span class="slider-val" data-reset="splashHue">0°</span></div><input type="range" id="splashHue" min="0" max="360" value="0" /></div>
       </div>
 
       <!-- 5. HSL 색상 믹서 -->
@@ -392,7 +478,7 @@
         <div class="slider-row"><div class="slider-header"><span class="slider-label">휘도 (Luminance)</span><span class="slider-val" id="hslLumVal">0</span></div><input type="range" id="hslLum" min="-100" max="100" value="0" /></div>
       </div>
 
-      <!-- 6. 효과 & 디테일 -->
+      <!-- 6. 효과 & 디테일 & 이중노출 -->
       <div class="tab-content" id="tab-effects">
         <div class="slider-row"><div class="slider-header"><span class="slider-label">명료도 (Clarity)</span><span class="slider-val" data-reset="clarity">0</span></div><input type="range" id="clarity" min="-100" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">안개 제거 (Dehaze)</span><span class="slider-val" data-reset="dehaze">0</span></div><input type="range" id="dehaze" min="-100" max="100" value="0" /></div>
@@ -401,24 +487,64 @@
         <div class="slider-row"><div class="slider-header"><span class="slider-label">글로우 / 할레이션 (Bloom)</span><span class="slider-val" data-reset="bloom">0</span></div><input type="range" id="bloom" min="0" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">비네팅 (Vignette)</span><span class="slider-val" data-reset="vignette">0</span></div><input type="range" id="vignette" min="0" max="100" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">필름 그레인 (Grain)</span><span class="slider-val" data-reset="grain">0</span></div><input type="range" id="grain" min="0" max="100" value="0" /></div>
-        <div class="slider-row"><div class="slider-header"><span class="slider-label">색수차 (Chromatic Aberration)</span><span class="slider-val" data-reset="ca">0</span></div><input type="range" id="ca" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">색수차 (CA)</span><span class="slider-val" data-reset="ca">0</span></div><input type="range" id="ca" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">🎞️ 필름 빛샘 (Light Leak)</span><span class="slider-val" data-reset="lightLeak">0</span></div><input type="range" id="lightLeak" min="0" max="100" value="0" /></div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">☀️ 렌즈 플레어 (Flare)</span><span class="slider-val" data-reset="flare">0</span></div><input type="range" id="flare" min="0" max="100" value="0" /></div>
+
+        <div class="sec-title"><span>겹치기 / 이중 노출 (Overlay)</span></div>
+        <div class="box">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span class="status-txt" id="overlayName">오버레이 이미지 없음</span>
+            <button class="btn sm" id="btnLoadOverlay">불러오기</button>
+            <button class="btn sm danger" id="btnClearOverlay" style="display:none;">제거</button>
+          </div>
+          <div id="overlayControls" style="display:none;">
+            <div class="grid-4" style="margin-bottom:8px;">
+              <button class="chip-btn active" data-blend="0">Screen</button>
+              <button class="chip-btn" data-blend="1">Overlay</button>
+              <button class="chip-btn" data-blend="2">Multiply</button>
+              <button class="chip-btn" data-blend="3">Normal</button>
+            </div>
+            <div class="slider-row" style="margin-bottom:0;"><div class="slider-header"><span class="slider-label">합성 불투명도</span><span class="slider-val" data-reset="overlayAmt">45</span></div><input type="range" id="overlayAmt" min="0" max="100" value="45" /></div>
+          </div>
+        </div>
       </div>
 
-      <!-- 7. 부분 보정 마스크 -->
+      <!-- 7. 브러시 (모자이크 / 블러 / 잡티제거 / 리퀴파이) -->
+      <div class="tab-content" id="tab-brush">
+        <div class="sec-title">
+          <span>사진 위를 직접 터치·드래그하세요</span>
+          <button class="btn sm danger" id="btnClearBrush">브러시 전체 삭제</button>
+        </div>
+        <div class="grid-3">
+          <button class="chip-btn active" data-bmode="none">끄기 (비교/줌)</button>
+          <button class="chip-btn" data-bmode="mosaic">모자이크</button>
+          <button class="chip-btn" data-bmode="blur">부분 블러</button>
+          <button class="chip-btn" data-bmode="heal">잡티 제거 (탭)</button>
+          <button class="chip-btn" data-bmode="liquify">리퀴파이 밀기</button>
+          <button class="chip-btn" data-bmode="erase">지우개</button>
+        </div>
+        <div class="slider-row"><div class="slider-header"><span class="slider-label">브러시 크기</span><span class="slider-val" id="brushSizeVal">36</span></div><input type="range" id="brushSize" min="10" max="100" value="36" /></div>
+        <div style="font-size:11px;color:var(--sub);line-height:1.5;">
+          • <b>모자이크/블러:</b> 번호판·타인 얼굴 위를 문질러 가리기<br>
+          • <b>잡티 제거:</b> 트러블 부위를 톡 탭하면 주변 피부로 덮기 (최대 12곳)<br>
+          • <b>리퀴파이:</b> 머리 볼륨·턱·어깨선을 손가락으로 직접 밀어 성형 (최대 16획)
+        </div>
+      </div>
+
+      <!-- 8. 부분 보정 마스크 -->
       <div class="tab-content" id="tab-mask">
         <div class="grid-4">
           <button class="chip-btn active" data-masktype="0">끄기</button>
-          <button class="chip-btn" data-masktype="1">원형 마스크</button>
-          <button class="chip-btn" data-masktype="2">선형 마스크</button>
+          <button class="chip-btn" data-masktype="1">원형</button>
+          <button class="chip-btn" data-masktype="2">선형</button>
           <button class="chip-btn" id="btnMaskInvert">반전: OFF</button>
         </div>
         <div id="maskControls" style="opacity:0.4;pointer-events:none;">
-          <div class="sec-title"><span>마스크 위치 & 크기</span></div>
           <div class="slider-row"><div class="slider-header"><span class="slider-label">가로 위치 (X)</span><span class="slider-val" data-reset="maskX">50</span></div><input type="range" id="maskX" min="0" max="100" value="50" /></div>
           <div class="slider-row"><div class="slider-header"><span class="slider-label">세로 위치 (Y)</span><span class="slider-val" data-reset="maskY">50</span></div><input type="range" id="maskY" min="0" max="100" value="50" /></div>
-          <div class="slider-row"><div class="slider-header"><span class="slider-label">크기 / 범위</span><span class="slider-val" data-reset="maskRadius">45</span></div><input type="range" id="maskRadius" min="10" max="100" value="45" /></div>
-          <div class="slider-row"><div class="slider-header"><span class="slider-label">페더 (부드러움)</span><span class="slider-val" data-reset="maskFeather">50</span></div><input type="range" id="maskFeather" min="5" max="100" value="50" /></div>
-          <div class="sec-title"><span>마스크 전용 보정</span></div>
+          <div class="slider-row"><div class="slider-header"><span class="slider-label">크기</span><span class="slider-val" data-reset="maskRadius">45</span></div><input type="range" id="maskRadius" min="10" max="100" value="45" /></div>
+          <div class="slider-row"><div class="slider-header"><span class="slider-label">페더</span><span class="slider-val" data-reset="maskFeather">50</span></div><input type="range" id="maskFeather" min="5" max="100" value="50" /></div>
           <div class="slider-row"><div class="slider-header"><span class="slider-label">부분 노출</span><span class="slider-val" data-reset="maskExp">0</span></div><input type="range" id="maskExp" min="-150" max="150" value="0" /></div>
           <div class="slider-row"><div class="slider-header"><span class="slider-label">부분 대비</span><span class="slider-val" data-reset="maskCon">0</span></div><input type="range" id="maskCon" min="-100" max="100" value="0" /></div>
           <div class="slider-row"><div class="slider-header"><span class="slider-label">부분 채도</span><span class="slider-val" data-reset="maskSat">0</span></div><input type="range" id="maskSat" min="-100" max="100" value="0" /></div>
@@ -426,7 +552,7 @@
         </div>
       </div>
 
-      <!-- 8. 자르기 / 회전 / 원근 보정 -->
+      <!-- 9. 자르기 / 원근 보정 -->
       <div class="tab-content" id="tab-crop">
         <div class="sec-title"><span>비율 자르기</span></div>
         <div class="grid-3" id="aspectGrid">
@@ -437,16 +563,45 @@
           <button class="chip-btn" data-aspect="0.5625">9 : 16</button>
           <button class="chip-btn" data-aspect="1.7778">16 : 9</button>
         </div>
-        <div class="sec-title"><span>회전 및 반전</span></div>
+        <div class="sec-title"><span>회전 & 반전</span></div>
         <div class="grid-3">
           <button class="chip-btn" id="btnRot90">↻ 90° 회전</button>
           <button class="chip-btn" id="btnFlipH">⇄ 좌우 반전</button>
           <button class="chip-btn" id="btnFlipV">⇅ 상하 반전</button>
         </div>
-        <div class="sec-title"><span>수평 & 원근 왜곡 보정</span></div>
+        <div class="sec-title"><span>수평 & 원근 보정</span></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">수평 기울기</span><span class="slider-val" data-reset="straighten">0°</span></div><input type="range" id="straighten" min="-45" max="45" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">수직 원근</span><span class="slider-val" data-reset="perspV">0</span></div><input type="range" id="perspV" min="-50" max="50" value="0" /></div>
         <div class="slider-row"><div class="slider-header"><span class="slider-label">수평 원근</span><span class="slider-val" data-reset="perspH">0</span></div><input type="range" id="perspH" min="-50" max="50" value="0" /></div>
+      </div>
+
+      <!-- 10. 실전 도구 (카메라 / 일괄보정 / 동영상 / EXIF) -->
+      <div class="tab-content" id="tab-tools">
+        <div class="sec-title"><span>실시간 필터 카메라 & 동영상</span></div>
+        <div class="grid-2">
+          <button class="btn pink" id="btnStartCam">📸 필터 카메라 켜기</button>
+          <button class="btn primary" id="btnLoadVideo">🎬 동영상 필터 적용</button>
+        </div>
+        <div id="videoCtrlBox" class="box" style="display:none;">
+          <div class="row-between">
+            <span class="status-txt ok" id="videoStatus">동영상 재생 중</span>
+            <button class="btn sm pink" id="btnRecVideo">⏺ 필터 적용 저장</button>
+            <button class="btn sm danger" id="btnStopVideo">닫기</button>
+          </div>
+        </div>
+
+        <div class="sec-title"><span>여러 장 일괄 보정 (Batch Edit)</span></div>
+        <div class="box">
+          <div class="row-between">
+            <span class="status-txt" id="batchStatus">현재 보정값을 여러 사진에 일괄 적용</span>
+            <button class="btn sm ok" id="btnBatch">사진 여러 장 선택</button>
+          </div>
+        </div>
+
+        <div class="sec-title"><span>감지된 EXIF 카메라 정보</span></div>
+        <div class="box">
+          <div class="status-txt" id="exifInfo" style="white-space:normal;line-height:1.5;">사진을 열면 촬영 기종·날짜·조리개·ISO가 자동 표시됩니다.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -461,7 +616,7 @@
       <span>파일 형식</span>
       <select id="exportFormat">
         <option value="image/jpeg">JPG (추천)</option>
-        <option value="image/png">PNG (무손실)</option>
+        <option value="image/png">PNG (무손실 / 누끼 투명)</option>
         <option value="image/webp">WebP</option>
       </select>
     </div>
@@ -474,12 +629,29 @@
       </select>
     </div>
     <div class="modal-row">
-      <span>필름 액자 프레임</span>
+      <span>프레임 / EXIF 액자</span>
       <select id="exportFrame">
         <option value="none">없음</option>
+        <option value="exif">라이카/후지 EXIF 정보 프레임</option>
         <option value="white">화이트 여백 (인스타)</option>
         <option value="polaroid">폴라로이드 프레임</option>
         <option value="black">블랙 시네마 프레임</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <span>필카 날짜 스탬프</span>
+      <select id="exportDateStamp">
+        <option value="none">끄기</option>
+        <option value="exif">자동 (EXIF 촬영일)</option>
+        <option value="today">오늘 날짜</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <span>인스타 캐러셀 분할</span>
+      <select id="exportSplit">
+        <option value="1">1장 (일반 저장)</option>
+        <option value="2">가로 2분할 저장</option>
+        <option value="3">가로 3분할 저장</option>
       </select>
     </div>
     <div class="modal-row">
@@ -495,8 +667,21 @@
 
 <script>
 (() => {
+  // ===== PWA 동적 매니페스트 등록 =====
+  try {
+    const mf = {
+      name: "LoomRaw Ultimate", short_name: "LoomRaw",
+      display: "standalone", background_color: "#0f0f11", theme_color: "#101012",
+      start_url: location.href
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: "application/json" }));
+    document.head.appendChild(link);
+  } catch {}
+
   const canvas = document.getElementById("glCanvas");
-  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, premultipliedAlpha: false });
+  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true });
   if (!gl) { alert("이 브라우저는 WebGL을 지원하지 않습니다."); return; }
 
   // ===== GLSL 셰이더 =====
@@ -514,37 +699,57 @@
     precision highp float;
     varying vec2 v_uv;
 
-    uniform sampler2D u_img;
-    uniform sampler2D u_lut;
-    uniform sampler2D u_curve;
-    uniform vec2 u_texSize;
-    uniform vec2 u_imgSize;
+    uniform sampler2D u_img;        // 0
+    uniform sampler2D u_lut;        // 1
+    uniform sampler2D u_curve;      // 2
+    uniform sampler2D u_segMask;    // 3 (AI 배경 분리)
+    uniform sampler2D u_makeupTex;  // 4 (R=립, G=블러셔, B=눈밑/치아)
+    uniform sampler2D u_brushMask;  // 5 (R=모자이크, G=블러)
+    uniform sampler2D u_overlayTex; // 6 (이중노출)
 
-    // 비교 및 기하학
-    uniform float u_bypass, u_splitMode, u_splitPos;
+    uniform vec2 u_texSize, u_imgSize;
+    uniform float u_bypass, u_splitMode, u_splitPos, u_lutExportMode;
     uniform float u_rot90, u_straighten;
     uniform vec2 u_flip, u_persp, u_cropScale;
 
-    // 뷰티 & 톤업 플래시
+    // 뷰티 & 톤업
     uniform float u_toneUp, u_skinSmooth, u_skinWhiten, u_rosy;
 
-    // AI 얼굴 성형 랜드마크
-    uniform float u_hasFace, u_faceWidth;
-    uniform vec2 u_eyeL, u_eyeR, u_nose, u_jawL, u_jawR, u_cheekL, u_cheekR, u_chin;
+    // AI 다중 얼굴 (최대 3명)
+    uniform float u_faceCount;
+    uniform vec4 u_fEyes[3];     // eyeL.xy, eyeR.xy
+    uniform vec4 u_fJaw[3];      // jawL.xy, jawR.xy
+    uniform vec4 u_fCheek[3];    // cheekL.xy, cheekR.xy
+    uniform vec4 u_fNoseChin[3]; // nose.xy, chin.xy
+    uniform float u_fWidth[3];
     uniform float u_eyeBig, u_jawSlim, u_faceSlim, u_noseSlim;
 
-    // 기본 빛/색상
+    // AI 메이크업 & 배경 분리
+    uniform vec3 u_lipColor;
+    uniform float u_lipAmt, u_blushAmt, u_eyeBright;
+    uniform float u_hasSeg, u_bgBlur, u_cutout;
+
+    // 브러시: 리퀴파이(16) & 잡티제거(12)
+    uniform float u_liqCount, u_spotCount, u_hasBrush;
+    uniform vec4 u_liq[16];    // fromX, fromY, dx, dy
+    uniform vec4 u_spots[12];  // x, y, radius, unused
+
+    // 기본 빛/색상/분할톤/카메라보정/스플래시
     uniform float u_exposure, u_contrast, u_highlights, u_shadows, u_whites, u_blacks, u_fade;
     uniform float u_temp, u_tint, u_vibrance, u_saturation;
-
-    // 분할 톤 & HSL
     uniform float u_splitHighHue, u_splitHighSat, u_splitShadHue, u_splitShadSat, u_splitBalance;
+    uniform vec3 u_calRGB;
+    uniform float u_splashAmt, u_splashHue;
     uniform vec3 u_hsl[8];
 
-    // 효과
-    uniform float u_clarity, u_dehaze, u_sharpen, u_denoise, u_bloom, u_vignette, u_grain, u_ca;
+    // 색감 훔치기 (Color Transfer)
+    uniform float u_ctStrength;
+    uniform vec3 u_ctSrcMean, u_ctSrcStd, u_ctRefMean, u_ctRefStd;
 
-    // 마스크 & 3D LUT
+    // 효과 & 이중노출 & 3D LUT
+    uniform float u_clarity, u_dehaze, u_sharpen, u_denoise, u_bloom, u_vignette, u_grain, u_ca;
+    uniform float u_lightLeak, u_flare;
+    uniform float u_hasOverlay, u_overlayAmt, u_overlayBlend;
     uniform float u_maskType, u_maskInvert, u_maskRadius, u_maskFeather;
     uniform vec2 u_maskCenter;
     uniform float u_maskExp, u_maskCon, u_maskSat, u_maskTemp;
@@ -554,7 +759,6 @@
       return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
     }
 
-    // 피부톤 마스크 (YCbCr 기반)
     float getSkinMask(vec3 rgb) {
       float y  =  0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
       float cb = -0.169 * rgb.r - 0.331 * rgb.g + 0.500 * rgb.b + 0.5;
@@ -593,11 +797,7 @@
       if (hsl.y <= 0.0001) return vec3(hsl.z);
       float q = hsl.z < 0.5 ? hsl.z * (1.0 + hsl.y) : hsl.z + hsl.y - hsl.z * hsl.y;
       float p = 2.0 * hsl.z - q;
-      return vec3(
-        hue2rgb(p, q, hsl.x + 1.0/3.0),
-        hue2rgb(p, q, hsl.x),
-        hue2rgb(p, q, hsl.x - 1.0/3.0)
-      );
+      return vec3(hue2rgb(p, q, hsl.x + 1.0/3.0), hue2rgb(p, q, hsl.x), hue2rgb(p, q, hsl.x - 1.0/3.0));
     }
 
     float hueDist(float h1, float h2) {
@@ -622,14 +822,12 @@
       return mix(sampleLutSlice(cl.rg, s0), sampleLutSlice(cl.rg, s1), blue - s0);
     }
 
-    // 얼굴 성형 UV 워핑 (aspect 보정)
     vec2 enlargeCircle(vec2 uv, vec2 center, float radius, float strength, vec2 asp) {
       vec2 diff = (uv - center) * asp;
       float d = length(diff);
       if (d < radius && radius > 0.0001) {
         float t = 1.0 - d / radius;
-        float k = 1.0 - strength * t * t;
-        return center + (uv - center) * k;
+        return center + (uv - center) * (1.0 - strength * t * t);
       }
       return uv;
     }
@@ -639,54 +837,68 @@
       float d = length(diff);
       if (d < radius && radius > 0.0001) {
         float t = 1.0 - (d / radius) * (d / radius);
-        vec2 move = (fromPt - toPt) * strength * t * t;
-        return uv + move;
+        return uv + (fromPt - toPt) * strength * t * t;
       }
       return uv;
     }
 
-    vec2 applyFaceWarp(vec2 uv) {
-      if (u_hasFace < 0.5) return uv;
+    vec2 applyAllWarps(vec2 uv) {
       vec2 asp = vec2(u_imgSize.x / max(u_imgSize.y, 1.0), 1.0);
-      float fw = max(u_faceWidth, 0.05);
+      // 1. AI 다중 얼굴 성형 (최대 3명)
+      if (u_faceCount > 0.5 && (u_eyeBig > 0.001 || u_jawSlim > 0.001 || u_faceSlim > 0.001 || u_noseSlim > 0.001)) {
+        for (int i = 0; i < 3; i++) {
+          if (float(i) >= u_faceCount) break;
+          float fw = max(u_fWidth[i], 0.05);
+          vec2 eL = u_fEyes[i].xy, eR = u_fEyes[i].zw;
+          vec2 jL = u_fJaw[i].xy, jR = u_fJaw[i].zw;
+          vec2 cL = u_fCheek[i].xy, cR = u_fCheek[i].zw;
+          vec2 ns = u_fNoseChin[i].xy, ch = u_fNoseChin[i].zw;
 
-      if (u_eyeBig > 0.001) {
-        float er = fw * 0.23;
-        float es = u_eyeBig * 0.34;
-        uv = enlargeCircle(uv, u_eyeL, er, es, asp);
-        uv = enlargeCircle(uv, u_eyeR, er, es, asp);
+          if (u_eyeBig > 0.001) {
+            uv = enlargeCircle(uv, eL, fw * 0.23, u_eyeBig * 0.34, asp);
+            uv = enlargeCircle(uv, eR, fw * 0.23, u_eyeBig * 0.34, asp);
+          }
+          if (u_jawSlim > 0.001) {
+            vec2 tgt = mix(ch, ns, 0.35);
+            uv = pushPoint(uv, jL, tgt, fw * 0.48, u_jawSlim * 0.14, asp);
+            uv = pushPoint(uv, jR, tgt, fw * 0.48, u_jawSlim * 0.14, asp);
+          }
+          if (u_faceSlim > 0.001) {
+            uv = pushPoint(uv, cL, ns, fw * 0.55, u_faceSlim * 0.12, asp);
+            uv = pushPoint(uv, cR, ns, fw * 0.55, u_faceSlim * 0.12, asp);
+          }
+          if (u_noseSlim > 0.001) {
+            vec2 nOff = vec2(fw * 0.11 / asp.x, 0.0);
+            uv = pushPoint(uv, ns - nOff, ns, fw * 0.22, u_noseSlim * 0.16, asp);
+            uv = pushPoint(uv, ns + nOff, ns, fw * 0.22, u_noseSlim * 0.16, asp);
+          }
+        }
       }
-      if (u_jawSlim > 0.001) {
-        float jr = fw * 0.48;
-        float js = u_jawSlim * 0.14;
-        vec2 target = mix(u_chin, u_nose, 0.35);
-        uv = pushPoint(uv, u_jawL, target, jr, js, asp);
-        uv = pushPoint(uv, u_jawR, target, jr, js, asp);
-      }
-      if (u_faceSlim > 0.001) {
-        float fr = fw * 0.55;
-        float fs = u_faceSlim * 0.12;
-        uv = pushPoint(uv, u_cheekL, u_nose, fr, fs, asp);
-        uv = pushPoint(uv, u_cheekR, u_nose, fr, fs, asp);
-      }
-      if (u_noseSlim > 0.001) {
-        float nr = fw * 0.22;
-        float ns = u_noseSlim * 0.16;
-        vec2 nOff = vec2(fw * 0.11 / asp.x, 0.0);
-        uv = pushPoint(uv, u_nose - nOff, u_nose, nr, ns, asp);
-        uv = pushPoint(uv, u_nose + nOff, u_nose, nr, ns, asp);
+      // 2. 자유 리퀴파이 브러시 (최대 16획)
+      if (u_liqCount > 0.5) {
+        for (int i = 0; i < 16; i++) {
+          if (float(i) >= u_liqCount) break;
+          vec2 pt = u_liq[i].xy;
+          vec2 delta = u_liq[i].zw;
+          float rad = 0.09;
+          float d = length((uv - pt) * asp);
+          if (d < rad) {
+            float t = 1.0 - (d / rad);
+            uv -= delta * t * t * 0.75;
+          }
+        }
       }
       return clamp(uv, 0.0, 1.0);
     }
 
     vec2 transformUV(vec2 uv) {
+      if (u_lutExportMode > 0.5) return uv;
       vec2 p = uv - 0.5;
       p *= u_cropScale;
       float denom = 1.0 + p.y * (u_persp.y * 0.45) + p.x * (u_persp.x * 0.45);
       p /= max(denom, 0.25);
       if (abs(u_straighten) > 0.0001) {
-        float c = cos(u_straighten);
-        float s = sin(u_straighten);
+        float c = cos(u_straighten), s = sin(u_straighten);
         p = mat2(c, -s, s, c) * (p / (abs(c) + abs(s)));
       }
       p *= u_flip;
@@ -707,147 +919,213 @@
       vec4 origTex = texture2D(u_img, baseUv);
       vec3 orig = origTex.rgb;
 
-      if (u_splitMode > 0.5) {
-        if (abs(v_uv.x - u_splitPos) < 1.2 / u_texSize.x) {
-          gl_FragColor = vec4(1.0, 1.0, 1.0, 0.9);
-          return;
+      if (u_lutExportMode < 0.5) {
+        if (u_splitMode > 0.5) {
+          if (abs(v_uv.x - u_splitPos) < 1.2 / u_texSize.x) { gl_FragColor = vec4(1.0, 1.0, 1.0, 0.9); return; }
+          if (v_uv.x < u_splitPos) { gl_FragColor = vec4(orig, origTex.a); return; }
         }
-        if (v_uv.x < u_splitPos) {
-          gl_FragColor = vec4(orig, origTex.a);
-          return;
-        }
-      }
-      if (u_bypass > 0.5) {
-        gl_FragColor = vec4(orig, origTex.a);
-        return;
+        if (u_bypass > 0.5) { gl_FragColor = vec4(orig, origTex.a); return; }
       }
 
-      // AI 얼굴 성형 워핑 적용된 UV
-      vec2 uv = applyFaceWarp(baseUv);
+      vec2 uv = u_lutExportMode > 0.5 ? baseUv : applyAllWarps(baseUv);
       vec4 tex = texture2D(u_img, uv);
       vec3 col = tex.rgb;
-      vec2 px = 1.0 / u_imgSize;
+      float alpha = tex.a;
+      vec2 px = 1.0 / max(u_imgSize, vec2(1.0));
 
-      // 1. 색수차
-      if (u_ca > 0.001) {
-        vec2 dir = (uv - 0.5) * u_ca * 0.015;
-        col.r = texture2D(u_img, clamp(uv + dir, 0.0, 1.0)).r;
-        col.b = texture2D(u_img, clamp(uv - dir, 0.0, 1.0)).b;
-      }
-
-      // 2. 피부 매끈 보정 & 노이즈 감소 (양방향 에지 보존 필터)
-      float skinM = getSkinMask(col);
-      float smoothAmt = max(u_denoise * 0.85, u_skinSmooth * skinM * 0.95);
-      if (smoothAmt > 0.005) {
-        float stepMul = u_skinSmooth > u_denoise ? 2.4 : 1.5;
-        vec3 sum = col * 2.0;
-        float wSum = 2.0;
-        for (int dx = -1; dx <= 1; dx++) {
-          for (int dy = -1; dy <= 1; dy++) {
-            if (dx == 0 && dy == 0) continue;
-            vec3 s = texture2D(u_img, clamp(uv + vec2(float(dx), float(dy)) * px * stepMul, 0.0, 1.0)).rgb;
-            float diff = length(s - col);
-            float w = exp(-diff * 13.0);
-            sum += s * w;
-            wSum += w;
+      if (u_lutExportMode < 0.5) {
+        // 잡티 제거 (Spot Heal)
+        if (u_spotCount > 0.5) {
+          vec2 asp = vec2(u_imgSize.x / max(u_imgSize.y, 1.0), 1.0);
+          for (int i = 0; i < 12; i++) {
+            if (float(i) >= u_spotCount) break;
+            vec2 sp = u_spots[i].xy;
+            float r = u_spots[i].z;
+            float d = length((uv - sp) * asp);
+            if (d < r) {
+              float w = smoothstep(r, r * 0.25, d);
+              vec2 off = vec2(r * 1.45 / asp.x, r * 0.4);
+              vec3 healCol = (
+                texture2D(u_img, clamp(uv + off, 0.0, 1.0)).rgb +
+                texture2D(u_img, clamp(uv - off, 0.0, 1.0)).rgb
+              ) * 0.5;
+              col = mix(col, healCol, w);
+            }
           }
         }
-        col = mix(col, sum / wSum, smoothAmt);
-      }
 
-      // 3. 선명도 / 명료도 / 글로우
-      if (u_sharpen > 0.001 || abs(u_clarity) > 0.001 || u_bloom > 0.001 || u_toneUp > 0.001) {
-        vec3 b1 = (
-          texture2D(u_img, clamp(uv + vec2(px.x, 0.0), 0.0, 1.0)).rgb +
-          texture2D(u_img, clamp(uv - vec2(px.x, 0.0), 0.0, 1.0)).rgb +
-          texture2D(u_img, clamp(uv + vec2(0.0, px.y), 0.0, 1.0)).rgb +
-          texture2D(u_img, clamp(uv - vec2(0.0, px.y), 0.0, 1.0)).rgb
-        ) * 0.25;
-
-        if (u_sharpen > 0.001) {
-          col += (col - b1) * (u_sharpen * 1.8);
+        // 브러시: 모자이크 & 부분 블러
+        if (u_hasBrush > 0.5) {
+          vec2 bm = texture2D(u_brushMask, uv).rg;
+          if (bm.r > 0.05) {
+            float blocks = mix(120.0, 42.0, bm.r);
+            vec2 mUv = floor(uv * blocks) / blocks + 0.5 / blocks;
+            col = mix(col, texture2D(u_img, clamp(mUv, 0.0, 1.0)).rgb, smoothstep(0.05, 0.4, bm.r));
+          }
+          if (bm.g > 0.05) {
+            vec3 bSum = vec3(0.0);
+            float rad = 7.0 * bm.g;
+            for (int dx = -1; dx <= 1; dx++) {
+              for (int dy = -1; dy <= 1; dy++) {
+                bSum += texture2D(u_img, clamp(uv + vec2(float(dx), float(dy)) * px * rad, 0.0, 1.0)).rgb;
+              }
+            }
+            col = mix(col, bSum / 9.0, smoothstep(0.05, 0.4, bm.g));
+          }
         }
 
-        if (abs(u_clarity) > 0.001 || u_bloom > 0.001 || u_toneUp > 0.001) {
-          vec2 pxW = px * 4.2;
-          vec3 b2 = (
-            texture2D(u_img, clamp(uv + vec2(pxW.x, pxW.y), 0.0, 1.0)).rgb +
-            texture2D(u_img, clamp(uv + vec2(-pxW.x, pxW.y), 0.0, 1.0)).rgb +
-            texture2D(u_img, clamp(uv + vec2(pxW.x, -pxW.y), 0.0, 1.0)).rgb +
-            texture2D(u_img, clamp(uv + vec2(-pxW.x, -pxW.y), 0.0, 1.0)).rgb
+        // AI 배경 흐림 (아웃포커싱) & 누끼 투명
+        if (u_hasSeg > 0.5) {
+          float fg = texture2D(u_segMask, uv).r; // 1=인물, 0=배경
+          float bg = 1.0 - fg;
+          if (u_bgBlur > 0.01 && bg > 0.02) {
+            vec3 bSum = col;
+            float rad = u_bgBlur * 11.0;
+            for (int i = 0; i < 8; i++) {
+              float ang = float(i) * 0.785398;
+              vec2 o1 = vec2(cos(ang), sin(ang)) * px * rad;
+              vec2 o2 = o1 * 0.5;
+              bSum += texture2D(u_img, clamp(uv + o1, 0.0, 1.0)).rgb;
+              bSum += texture2D(u_img, clamp(uv + o2, 0.0, 1.0)).rgb;
+            }
+            col = mix(col, bSum / 17.0, bg);
+          }
+          if (u_cutout > 0.5) {
+            alpha *= smoothstep(0.25, 0.75, fg);
+          }
+        }
+
+        // 색수차
+        if (u_ca > 0.001) {
+          vec2 dir = (uv - 0.5) * u_ca * 0.015;
+          col.r = texture2D(u_img, clamp(uv + dir, 0.0, 1.0)).r;
+          col.b = texture2D(u_img, clamp(uv - dir, 0.0, 1.0)).b;
+        }
+
+        // 피부 매끈 보정 & 노이즈 감소
+        float skinM = getSkinMask(col);
+        float smoothAmt = max(u_denoise * 0.85, u_skinSmooth * skinM * 0.95);
+        if (smoothAmt > 0.005) {
+          float stepMul = u_skinSmooth > u_denoise ? 2.4 : 1.5;
+          vec3 sum = col * 2.0; float wSum = 2.0;
+          for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+              if (dx == 0 && dy == 0) continue;
+              vec3 s = texture2D(u_img, clamp(uv + vec2(float(dx), float(dy)) * px * stepMul, 0.0, 1.0)).rgb;
+              float w = exp(-length(s - col) * 13.0);
+              sum += s * w; wSum += w;
+            }
+          }
+          col = mix(col, sum / wSum, smoothAmt);
+        }
+
+        // 선명도 / 명료도 / 글로우
+        if (u_sharpen > 0.001 || abs(u_clarity) > 0.001 || u_bloom > 0.001 || u_toneUp > 0.001) {
+          vec3 b1 = (
+            texture2D(u_img, clamp(uv + vec2(px.x, 0.0), 0.0, 1.0)).rgb +
+            texture2D(u_img, clamp(uv - vec2(px.x, 0.0), 0.0, 1.0)).rgb +
+            texture2D(u_img, clamp(uv + vec2(0.0, px.y), 0.0, 1.0)).rgb +
+            texture2D(u_img, clamp(uv - vec2(0.0, px.y), 0.0, 1.0)).rgb
           ) * 0.25;
-
-          if (abs(u_clarity) > 0.001) {
-            float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-            float midMask = 1.0 - abs(lum - 0.5) * 2.0;
-            col += (col - b2) * u_clarity * 0.9 * (0.4 + 0.6 * midMask);
+          if (u_sharpen > 0.001) col += (col - b1) * (u_sharpen * 1.8);
+          if (abs(u_clarity) > 0.001 || u_bloom > 0.001 || u_toneUp > 0.001) {
+            vec2 pxW = px * 4.2;
+            vec3 b2 = (
+              texture2D(u_img, clamp(uv + vec2(pxW.x, pxW.y), 0.0, 1.0)).rgb +
+              texture2D(u_img, clamp(uv + vec2(-pxW.x, pxW.y), 0.0, 1.0)).rgb +
+              texture2D(u_img, clamp(uv + vec2(pxW.x, -pxW.y), 0.0, 1.0)).rgb +
+              texture2D(u_img, clamp(uv + vec2(-pxW.x, -pxW.y), 0.0, 1.0)).rgb
+            ) * 0.25;
+            if (abs(u_clarity) > 0.001) {
+              float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+              col += (col - b2) * u_clarity * 0.9 * (0.4 + 0.6 * (1.0 - abs(lum - 0.5) * 2.0));
+            }
+            float totBloom = u_bloom + u_toneUp * 0.22;
+            if (totBloom > 0.001) col += max(b2 - vec3(0.55), vec3(0.0)) * totBloom * 1.25;
           }
-          float totalBloom = u_bloom + u_toneUp * 0.22;
-          if (totalBloom > 0.001) {
-            vec3 bright = max(b2 - vec3(0.55), vec3(0.0));
-            col += bright * totalBloom * 1.25;
+        }
+
+        // AI 가상 메이크업 (립스틱 / 블러셔 / 눈밑·치아 미백)
+        if (u_faceCount > 0.5 && (u_lipAmt > 0.001 || u_blushAmt > 0.001 || u_eyeBright > 0.001)) {
+          vec3 mk = texture2D(u_makeupTex, uv).rgb;
+          if (u_lipAmt > 0.001 && mk.r > 0.01) {
+            vec3 lipBlend = mix(col * (0.5 + 0.7 * u_lipColor), u_lipColor, 0.35);
+            col = mix(col, lipBlend, mk.r * u_lipAmt * 0.72);
+          }
+          if (u_blushAmt > 0.001 && mk.g > 0.01) {
+            vec3 blushCol = vec3(0.98, 0.45, 0.52);
+            col = mix(col, mix(col, blushCol, 0.38), mk.g * u_blushAmt * 0.52);
+          }
+          if (u_eyeBright > 0.001 && mk.b > 0.01) {
+            vec3 bright = col + (1.0 - col) * 0.26;
+            float bl = dot(bright, vec3(0.2126, 0.7152, 0.0722));
+            bright = mix(bright, vec3(bl), 0.22);
+            col = mix(col, bright, mk.b * u_eyeBright * 0.8);
           }
         }
       }
 
-      // 4. 톤업 플래시 / 피부 미백 / 복숭아 혈색
+      // ===== 색상 보정 파이프라인 (LUT 추출에도 100% 동일 적용) =====
+      float skinM2 = getSkinMask(col);
       if (u_toneUp > 0.001) {
-        vec2 flashCenter = u_hasFace > 0.5 ? u_nose : vec2(0.5, 0.45);
-        float flashFalloff = smoothstep(0.95, 0.12, distance(uv, flashCenter));
-        // 피부 + 중앙부 화사한 플래시 리프트 & 노란기 중화
-        float lift = u_toneUp * (0.14 + 0.18 * flashFalloff + 0.14 * skinM);
+        vec2 fc = (u_faceCount > 0.5 && u_lutExportMode < 0.5) ? u_fNoseChin[0].xy : vec2(0.5, 0.45);
+        float ff = u_lutExportMode > 0.5 ? 0.65 : smoothstep(0.95, 0.12, distance(uv, fc));
+        float lift = u_toneUp * (0.14 + 0.18 * ff + 0.14 * skinM2);
         col = col + (1.0 - col) * lift * 0.65;
-        col.r += u_toneUp * skinM * 0.025;
-        col.b += u_toneUp * (0.028 + 0.02 * skinM);
+        col.r += u_toneUp * skinM2 * 0.025;
+        col.b += u_toneUp * (0.028 + 0.02 * skinM2);
         col.g += u_toneUp * 0.012;
       }
       if (u_skinWhiten > 0.001) {
-        float wMask = 0.25 + 0.75 * skinM;
-        col = mix(col, pow(clamp(col, 0.0, 1.0), vec3(0.76)), u_skinWhiten * wMask * 0.85);
-        float wl = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(col, vec3(wl), u_skinWhiten * skinM * 0.12);
+        float wm = 0.25 + 0.75 * skinM2;
+        col = mix(col, pow(clamp(col, 0.0, 1.0), vec3(0.76)), u_skinWhiten * wm * 0.85);
       }
       if (u_rosy > 0.001) {
-        col.r += u_rosy * (0.04 + 0.055 * skinM);
-        col.b += u_rosy * (0.018 + 0.025 * skinM);
-        col.g -= u_rosy * 0.012 * skinM;
+        col.r += u_rosy * (0.04 + 0.055 * skinM2);
+        col.b += u_rosy * (0.018 + 0.025 * skinM2);
+        col.g -= u_rosy * 0.012 * skinM2;
       }
 
-      // 5. 안개 제거
+      // 색감 훔치기 (Reinhard Transfer)
+      if (u_ctStrength > 0.001) {
+        vec3 ct = (col - u_ctSrcMean) * (u_ctRefStd / max(u_ctSrcStd, vec3(0.05))) + u_ctRefMean;
+        col = mix(col, clamp(ct, 0.0, 1.0), u_ctStrength);
+      }
+
       if (abs(u_dehaze) > 0.001) {
         col = (col - 0.5) * (1.0 + u_dehaze * 0.35) + 0.5 - u_dehaze * 0.06;
         float dl = dot(col, vec3(0.2126, 0.7152, 0.0722));
         col = mix(vec3(dl), col, 1.0 + u_dehaze * 0.25);
       }
 
-      // 6. 노출 / 색온도 / 색조
       col *= pow(2.0, u_exposure);
-      col.r += u_temp * 0.12;
-      col.b -= u_temp * 0.12;
-      col.g += u_tint * 0.10;
-      col.r -= u_tint * 0.05;
-      col.b -= u_tint * 0.05;
+      col.r += u_temp * 0.12; col.b -= u_temp * 0.12;
+      col.g += u_tint * 0.10; col.r -= u_tint * 0.05; col.b -= u_tint * 0.05;
 
-      // 7. 하이라이트 / 섀도우 / 흰색 / 검정
+      // 카메라 보정 (RGB Primary)
+      if (abs(u_calRGB.r) > 0.001 || abs(u_calRGB.g) > 0.001 || abs(u_calRGB.b) > 0.001) {
+        vec3 c0 = col;
+        col.r = c0.r + c0.g * u_calRGB.g * 0.18 + c0.b * u_calRGB.b * 0.15;
+        col.g = c0.g + c0.r * u_calRGB.r * 0.18 - c0.b * u_calRGB.b * 0.10;
+        col.b = c0.b - c0.r * u_calRGB.r * 0.12 + c0.g * u_calRGB.g * 0.12;
+      }
+
       float luma = dot(clamp(col, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
       col += pow(1.0 - luma, 2.2) * u_shadows * 0.35;
       col += pow(luma, 2.2) * u_highlights * 0.35;
       col += smoothstep(0.65, 1.0, luma) * u_whites * 0.25;
       col += (1.0 - smoothstep(0.0, 0.35, luma)) * u_blacks * 0.25;
 
-      // 8. 대비 & 페이드
       col = (col - 0.5) * (1.0 + u_contrast * 0.85) + 0.5;
-      if (u_fade > 0.001) {
-        col = col * (1.0 - u_fade * 0.18) + u_fade * 0.14;
-      }
+      if (u_fade > 0.001) col = col * (1.0 - u_fade * 0.18) + u_fade * 0.14;
 
-      // 9. 톤 커브
+      // 톤 커브
       vec3 cl = clamp(col, 0.0, 1.0);
       col.r = texture2D(u_curve, vec2(cl.r, 0.5)).r;
       col.g = texture2D(u_curve, vec2(cl.g, 0.5)).g;
       col.b = texture2D(u_curve, vec2(cl.b, 0.5)).b;
 
-      // 10. HSL 8채널
+      // HSL 8채널 & Color Splash
       vec3 hsl = rgb2hsl(clamp(col, 0.0, 1.0));
       if (hsl.y > 0.01) {
         float centers[8];
@@ -856,9 +1134,7 @@
         float dh = 0.0, ds = 0.0, dl = 0.0;
         for (int i = 0; i < 8; i++) {
           float w = smoothstep(0.13, 0.0, hueDist(hsl.x, centers[i]));
-          dh += u_hsl[i].x * w;
-          ds += u_hsl[i].y * w;
-          dl += u_hsl[i].z * w;
+          dh += u_hsl[i].x * w; ds += u_hsl[i].y * w; dl += u_hsl[i].z * w;
         }
         hsl.x = fract(hsl.x + dh * 0.12);
         hsl.y = clamp(hsl.y * (1.0 + ds), 0.0, 1.0);
@@ -866,57 +1142,86 @@
         col = hsl2rgb(hsl);
       }
 
-      // 11. 생동감 & 채도
-      float maxC = max(col.r, max(col.g, col.b));
-      float minC = min(col.r, min(col.g, col.b));
+      if (u_splashAmt > 0.001) {
+        float keep = smoothstep(0.16, 0.04, hueDist(hsl.x, u_splashHue));
+        float gL = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(col, vec3(gL), (1.0 - keep) * u_splashAmt);
+      }
+
+      float maxC = max(col.r, max(col.g, col.b)), minC = min(col.r, min(col.g, col.b));
       float avg = (col.r + col.g + col.b) / 3.0;
       col = mix(vec3(avg), col, 1.0 + u_vibrance * (1.0 - (maxC - minC)));
       float luma2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(luma2), col, 1.0 + u_saturation);
 
-      // 12. 분할 톤
       if (u_splitHighSat > 0.001 || u_splitShadSat > 0.001) {
         float lum = dot(clamp(col, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
         float bal = clamp(lum + u_splitBalance * 0.35, 0.0, 1.0);
-        vec3 highCol = hsl2rgb(vec3(u_splitHighHue, 0.75, 0.5));
-        vec3 shadCol = hsl2rgb(vec3(u_splitShadHue, 0.75, 0.5));
-        col = mix(col, col * (0.7 + 0.6 * highCol), bal * u_splitHighSat * 0.45);
-        col = mix(col, col * (0.7 + 0.6 * shadCol), (1.0 - bal) * u_splitShadSat * 0.45);
+        vec3 hC = hsl2rgb(vec3(u_splitHighHue, 0.75, 0.5));
+        vec3 sC = hsl2rgb(vec3(u_splitShadHue, 0.75, 0.5));
+        col = mix(col, col * (0.7 + 0.6 * hC), bal * u_splitHighSat * 0.45);
+        col = mix(col, col * (0.7 + 0.6 * sC), (1.0 - bal) * u_splitShadSat * 0.45);
       }
 
-      // 13. 부분 보정 마스크
-      if (u_maskType > 0.5) {
-        float m = 0.0;
-        if (u_maskType < 1.5) {
-          m = 1.0 - smoothstep(u_maskRadius * (1.0 - u_maskFeather), u_maskRadius + 0.001, distance(v_uv, u_maskCenter));
-        } else {
-          m = 1.0 - smoothstep(-u_maskFeather * 0.5, u_maskFeather * 0.5 + 0.001, v_uv.y - u_maskCenter.y);
-        }
-        if (u_maskInvert > 0.5) m = 1.0 - m;
-        vec3 mc = col * pow(2.0, u_maskExp);
-        mc = (mc - 0.5) * (1.0 + u_maskCon * 0.85) + 0.5;
-        mc.r += u_maskTemp * 0.12;
-        mc.b -= u_maskTemp * 0.12;
-        float ml = dot(mc, vec3(0.2126, 0.7152, 0.0722));
-        mc = mix(vec3(ml), mc, 1.0 + u_maskSat);
-        col = mix(col, mc, clamp(m, 0.0, 1.0));
-      }
-
-      // 14. 3D LUT
       if (u_hasLut > 0.5 && u_lutStrength > 0.001) {
         col = mix(col, applyLUT(col), u_lutStrength);
       }
 
-      // 15. 비네팅 & 필름 그레인
-      if (u_vignette > 0.001) {
-        float vig = smoothstep(0.85, 0.25, distance(v_uv, vec2(0.5)));
-        col *= mix(1.0, vig, u_vignette * 0.85);
-      }
-      if (u_grain > 0.001) {
-        col += vec3((rand(v_uv * u_texSize) - 0.5) * u_grain * 0.22);
+      // 공간 기반 효과 (LUT 추출 시 제외)
+      if (u_lutExportMode < 0.5) {
+        if (u_maskType > 0.5) {
+          float m = u_maskType < 1.5
+            ? 1.0 - smoothstep(u_maskRadius * (1.0 - u_maskFeather), u_maskRadius + 0.001, distance(v_uv, u_maskCenter))
+            : 1.0 - smoothstep(-u_maskFeather * 0.5, u_maskFeather * 0.5 + 0.001, v_uv.y - u_maskCenter.y);
+          if (u_maskInvert > 0.5) m = 1.0 - m;
+          vec3 mc = col * pow(2.0, u_maskExp);
+          mc = (mc - 0.5) * (1.0 + u_maskCon * 0.85) + 0.5;
+          mc.r += u_maskTemp * 0.12; mc.b -= u_maskTemp * 0.12;
+          float ml = dot(mc, vec3(0.2126, 0.7152, 0.0722));
+          col = mix(col, mix(vec3(ml), mc, 1.0 + u_maskSat), clamp(m, 0.0, 1.0));
+        }
+
+        // 필름 빛샘 (Light Leak)
+        if (u_lightLeak > 0.001) {
+          float l1 = smoothstep(0.55, 0.0, distance(v_uv, vec2(0.02, 0.25)));
+          float l2 = smoothstep(0.60, 0.0, distance(v_uv, vec2(0.98, 0.80)));
+          vec3 leakCol = l1 * vec3(1.0, 0.36, 0.08) + l2 * vec3(1.0, 0.18, 0.28);
+          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - leakCol * u_lightLeak * 0.72);
+        }
+
+        // 렌즈 플레어 (Lens Flare)
+        if (u_flare > 0.001) {
+          float f1 = smoothstep(0.45, 0.0, distance(v_uv, vec2(0.18, 0.16)));
+          float f2 = smoothstep(0.16, 0.0, distance(v_uv, vec2(0.52, 0.50)));
+          float f3 = smoothstep(0.10, 0.0, distance(v_uv, vec2(0.75, 0.72)));
+          vec3 fl = f1 * vec3(1.0, 0.92, 0.72) * 0.8 + f2 * vec3(0.5, 0.85, 1.0) * 0.35 + f3 * vec3(1.0, 0.65, 0.35) * 0.4;
+          col += fl * u_flare * 0.75;
+        }
+
+        // 이중 노출 / 텍스처 오버레이
+        if (u_hasOverlay > 0.5 && u_overlayAmt > 0.001) {
+          vec3 ov = texture2D(u_overlayTex, v_uv).rgb;
+          vec3 blended = ov;
+          if (u_overlayBlend < 0.5) blended = 1.0 - (1.0 - col) * (1.0 - ov); // Screen
+          else if (u_overlayBlend < 1.5) {
+            blended = vec3(
+              col.r < 0.5 ? 2.0*col.r*ov.r : 1.0 - 2.0*(1.0-col.r)*(1.0-ov.r),
+              col.g < 0.5 ? 2.0*col.g*ov.g : 1.0 - 2.0*(1.0-col.g)*(1.0-ov.g),
+              col.b < 0.5 ? 2.0*col.b*ov.b : 1.0 - 2.0*(1.0-col.b)*(1.0-ov.b)
+            ); // Overlay
+          } else if (u_overlayBlend < 2.5) blended = col * ov; // Multiply
+          col = mix(col, blended, u_overlayAmt);
+        }
+
+        if (u_vignette > 0.001) {
+          col *= mix(1.0, smoothstep(0.85, 0.25, distance(v_uv, vec2(0.5))), u_vignette * 0.85);
+        }
+        if (u_grain > 0.001) {
+          col += vec3((rand(v_uv * u_texSize) - 0.5) * u_grain * 0.22);
+        }
       }
 
-      gl_FragColor = vec4(clamp(col, 0.0, 1.0), tex.a);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), alpha);
     }
   `;
 
@@ -927,7 +1232,6 @@
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
     return s;
   }
-
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSource));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fsSource));
@@ -937,51 +1241,67 @@
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,0,0, 1,-1,1,0, -1,1,0,1, 1,1,1,1]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(program, "a_pos");
-  const aUv = gl.getAttribLocation(program, "a_uv");
-  gl.enableVertexAttribArray(aPos);
-  gl.enableVertexAttribArray(aUv);
+  const aPos = gl.getAttribLocation(program, "a_pos"), aUv = gl.getAttribLocation(program, "a_uv");
+  gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aUv);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
   gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 16, 8);
 
   const U = {};
   [
-    "u_img","u_lut","u_curve","u_texSize","u_imgSize",
-    "u_bypass","u_splitMode","u_splitPos","u_rot90","u_flip","u_straighten","u_persp","u_cropScale",
+    "u_img","u_lut","u_curve","u_segMask","u_makeupTex","u_brushMask","u_overlayTex",
+    "u_texSize","u_imgSize","u_bypass","u_splitMode","u_splitPos","u_lutExportMode",
+    "u_rot90","u_flip","u_straighten","u_persp","u_cropScale",
     "u_toneUp","u_skinSmooth","u_skinWhiten","u_rosy",
-    "u_hasFace","u_faceWidth","u_eyeL","u_eyeR","u_nose","u_jawL","u_jawR","u_cheekL","u_cheekR","u_chin",
-    "u_eyeBig","u_jawSlim","u_faceSlim","u_noseSlim",
+    "u_faceCount","u_eyeBig","u_jawSlim","u_faceSlim","u_noseSlim",
+    "u_lipColor","u_lipAmt","u_blushAmt","u_eyeBright","u_hasSeg","u_bgBlur","u_cutout",
+    "u_liqCount","u_spotCount","u_hasBrush",
     "u_exposure","u_contrast","u_highlights","u_shadows","u_whites","u_blacks","u_fade",
     "u_temp","u_tint","u_vibrance","u_saturation",
     "u_splitHighHue","u_splitHighSat","u_splitShadHue","u_splitShadSat","u_splitBalance",
+    "u_calRGB","u_splashAmt","u_splashHue",
+    "u_ctStrength","u_ctSrcMean","u_ctSrcStd","u_ctRefMean","u_ctRefStd",
     "u_clarity","u_dehaze","u_sharpen","u_denoise","u_bloom","u_vignette","u_grain","u_ca",
+    "u_lightLeak","u_flare","u_hasOverlay","u_overlayAmt","u_overlayBlend",
     "u_maskType","u_maskInvert","u_maskCenter","u_maskRadius","u_maskFeather",
     "u_maskExp","u_maskCon","u_maskSat","u_maskTemp",
     "u_hasLut","u_lutSize","u_lutCols","u_lutRows","u_lutStrength"
   ].forEach(n => U[n] = gl.getUniformLocation(program, n));
   U.u_hsl = gl.getUniformLocation(program, "u_hsl[0]");
+  U.u_fEyes = gl.getUniformLocation(program, "u_fEyes[0]");
+  U.u_fJaw = gl.getUniformLocation(program, "u_fJaw[0]");
+  U.u_fCheek = gl.getUniformLocation(program, "u_fCheek[0]");
+  U.u_fNoseChin = gl.getUniformLocation(program, "u_fNoseChin[0]");
+  U.u_fWidth = gl.getUniformLocation(program, "u_fWidth[0]");
+  U.u_liq = gl.getUniformLocation(program, "u_liq[0]");
+  U.u_spots = gl.getUniformLocation(program, "u_spots[0]");
 
-  function makeTex() {
+  function makeTex(initRGBA = [0,0,0,255]) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(initRGBA));
     return t;
   }
   const imgTex = makeTex(), lutTex = makeTex(), curveTex = makeTex();
-  gl.bindTexture(gl.TEXTURE_2D, lutTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+  const segTex = makeTex([255,255,255,255]), makeupTex = makeTex([0,0,0,255]);
+  const brushTex = makeTex([0,0,0,255]), overlayTex = makeTex([0,0,0,255]);
 
   // ===== 상태 =====
   const makeDefaultState = () => ({
     toneUp: 0, skinSmooth: 0, skinWhiten: 0, rosy: 0,
     eyeBig: 0, jawSlim: 0, faceSlim: 0, noseSlim: 0,
+    lipColor: "#d9385a", lipAmt: 0, blushAmt: 0, eyeBright: 0,
+    bgBlur: 0, cutout: 0,
     exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0, fade: 0,
     temp: 0, tint: 0, vibrance: 0, saturation: 0,
     splitHighHue: 40, splitHighSat: 0, splitShadHue: 215, splitShadSat: 0, splitBalance: 0,
+    calR: 0, calG: 0, calB: 0, splashAmt: 0, splashHue: 0,
+    ctStrength: 70,
     clarity: 0, dehaze: 0, sharpen: 0, denoise: 0, bloom: 0, vignette: 0, grain: 0, ca: 0,
+    lightLeak: 0, flare: 0, overlayAmt: 45, overlayBlend: 0,
     lutStrength: 100,
     maskType: 0, maskInvert: 0, maskX: 50, maskY: 50, maskRadius: 45, maskFeather: 50,
     maskExp: 0, maskCon: 0, maskSat: 0, maskTemp: 0,
@@ -992,35 +1312,50 @@
 
   let state = makeDefaultState();
   const cloneState = s => JSON.parse(JSON.stringify(s));
-  let loadedImg = null;
-  let bypass = false, splitMode = false, splitPos = 0.5, showHist = false;
+  let loadedImg = null, exifData = null;
+  let bypass = false, splitMode = false, splitPos = 0.5, showHist = false, wbPickMode = false;
   let lutInfo = { has: false, size: 1, cols: 1, rows: 1 };
+  let ctInfo = { has: false, srcMean: [0.5,0.5,0.5], srcStd: [0.2,0.2,0.2], refMean: [0.5,0.5,0.5], refStd: [0.2,0.2,0.2] };
+  let hasOverlay = false, hasSeg = false;
   let activePreset = "원본", activeHslIdx = 0, activeCurveCh = "rgb";
 
-  // AI 얼굴 랜드마크 데이터
-  let faceData = {
-    has: false, width: 0.3,
-    eyeL: [0.4, 0.4], eyeR: [0.6, 0.4], nose: [0.5, 0.5],
-    jawL: [0.35, 0.65], jawR: [0.65, 0.65], cheekL: [0.32, 0.52], cheekR: [0.68, 0.52], chin: [0.5, 0.72]
-  };
-  let faceLandmarker = null;
+  // AI 얼굴 / 브러시 데이터
+  let faces = [];
+  let faceLandmarker = null, imageSegmenter = null;
+  let brushMode = "none", brushSize = 36, hasBrush = false;
+  let liqStrokes = [], spotHeals = [];
+  const brushCanvas = document.createElement("canvas");
+  brushCanvas.width = 512; brushCanvas.height = 512;
+  const bctx = brushCanvas.getContext("2d");
 
-  // 알림 토스트 배지
+  // 카메라 & 비디오 상태
+  let camStream = null, camFacing = "user", camVideo = null, camRaf = null;
+  let editVideo = null, vidRaf = null, mediaRecorder = null;
+
+  // 줌/팬 상태
+  let zoom = 1, panX = 0, panY = 0;
+  const stageInner = document.getElementById("stageInner");
+  const zoomPill = document.getElementById("zoomPill");
+  function applyZoomUI() {
+    stageInner.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomPill.style.display = zoom > 1.02 ? "block" : "none";
+    zoomPill.textContent = `${zoom.toFixed(1)}x ↺`;
+  }
+  zoomPill.onclick = () => { zoom = 1; panX = 0; panY = 0; applyZoomUI(); };
+
   const badge = document.getElementById("statusBadge");
   let toastTimer = null;
   function showToast(msg, ms = 1600) {
-    badge.textContent = msg;
-    badge.classList.add("show");
+    badge.textContent = msg; badge.classList.add("show");
     clearTimeout(toastTimer);
     if (ms > 0) toastTimer = setTimeout(() => badge.classList.remove("show"), ms);
   }
 
-  // Undo / Redo
   let history = [cloneState(state)], histIdx = 0;
   function pushHistory() {
     history = history.slice(0, histIdx + 1);
     history.push(cloneState(state));
-    if (history.length > 35) history.shift();
+    if (history.length > 30) history.shift();
     histIdx = history.length - 1;
     updateHistoryBtns();
   }
@@ -1041,13 +1376,12 @@
     const data = new Uint8Array(256 * 4);
     for (let i = 0; i < 256; i++) {
       const m = evalCurve(state.curves.rgb, i / 255);
-      data[i*4]   = Math.round(evalCurve(state.curves.r, m) * 255);
+      data[i*4] = Math.round(evalCurve(state.curves.r, m) * 255);
       data[i*4+1] = Math.round(evalCurve(state.curves.g, m) * 255);
       data[i*4+2] = Math.round(evalCurve(state.curves.b, m) * 255);
       data[i*4+3] = 255;
     }
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, curveTex);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, curveTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
   uploadCurveTex();
@@ -1062,12 +1396,10 @@
       cctx.beginPath(); cctx.moveTo(W*i/4, 0); cctx.lineTo(W*i/4, H); cctx.stroke();
       cctx.beginPath(); cctx.moveTo(0, H*i/4); cctx.lineTo(W, H*i/4); cctx.stroke();
     }
-    cctx.strokeStyle = "#3c3c48";
-    cctx.beginPath(); cctx.moveTo(0, H); cctx.lineTo(W, 0); cctx.stroke();
+    cctx.strokeStyle = "#3c3c48"; cctx.beginPath(); cctx.moveTo(0, H); cctx.lineTo(W, 0); cctx.stroke();
     const pts = state.curves[activeCurveCh];
     const cm = { rgb: "#ffffff", r: "#f87171", g: "#4ade80", b: "#60a5fa" };
-    cctx.strokeStyle = cm[activeCurveCh]; cctx.lineWidth = 2;
-    cctx.beginPath();
+    cctx.strokeStyle = cm[activeCurveCh]; cctx.lineWidth = 2; cctx.beginPath();
     for (let x = 0; x <= W; x += 2) {
       const y = evalCurve(pts, x / W);
       if (x === 0) cctx.moveTo(x, (1 - y) * H); else cctx.lineTo(x, (1 - y) * H);
@@ -1110,29 +1442,43 @@
       else { const nh = Math.round(baseW / state.aspect); cropScale = [1, nh/baseH]; baseH = nh; }
     }
     if (!fullRes) {
-      const s = Math.min(1, 1600 / Math.max(baseW, baseH));
+      const s = Math.min(1, 1400 / Math.max(baseW, baseH));
       return { w: Math.max(1, Math.round(baseW*s)), h: Math.max(1, Math.round(baseH*s)), cropScale };
     }
     return { w: baseW, h: baseH, cropScale };
   }
 
-  // ===== 렌더링 =====
+  function hexToRgb01(hex) {
+    const v = parseInt(hex.replace("#", ""), 16);
+    return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+  }
+
+  // ===== 메인 렌더링 =====
   let histTimer = null;
-  function render(fullRes = false) {
-    if (!loadedImg) return;
-    const { w, h, cropScale } = getTargetDims(fullRes);
+  function render(fullRes = false, lutExport = false) {
+    if (!loadedImg && !lutExport) return;
+    let w, h, cropScale = [1, 1];
+    if (lutExport) { w = 289; h = 17; }
+    else { ({ w, h, cropScale } = getTargetDims(fullRes)); }
+
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
 
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex); gl.uniform1i(U.u_img, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(U.u_lut, 1);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, curveTex); gl.uniform1i(U.u_curve, 2);
+    const bindT = (unit, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); };
+    bindT(0, imgTex, U.u_img);
+    bindT(1, lutTex, U.u_lut);
+    bindT(2, curveTex, U.u_curve);
+    bindT(3, segTex, U.u_segMask);
+    bindT(4, makeupTex, U.u_makeupTex);
+    bindT(5, brushTex, U.u_brushMask);
+    bindT(6, overlayTex, U.u_overlayTex);
 
     gl.uniform2f(U.u_texSize, w, h);
-    gl.uniform2f(U.u_imgSize, loadedImg.origW, loadedImg.origH);
+    gl.uniform2f(U.u_imgSize, loadedImg ? loadedImg.origW : 289, loadedImg ? loadedImg.origH : 17);
     gl.uniform1f(U.u_bypass, bypass ? 1 : 0);
-    gl.uniform1f(U.u_splitMode, (splitMode && !fullRes && !bypass) ? 1 : 0);
+    gl.uniform1f(U.u_splitMode, (splitMode && !fullRes && !bypass && !lutExport) ? 1 : 0);
     gl.uniform1f(U.u_splitPos, splitPos);
+    gl.uniform1f(U.u_lutExportMode, lutExport ? 1 : 0);
 
     gl.uniform1f(U.u_rot90, state.rot90);
     gl.uniform2f(U.u_flip, state.flipH, state.flipV);
@@ -1140,27 +1486,52 @@
     gl.uniform2f(U.u_persp, state.perspH / 100, state.perspV / 100);
     gl.uniform2f(U.u_cropScale, cropScale[0], cropScale[1]);
 
-    // 뷰티 & 톤업
+    // 뷰티
     gl.uniform1f(U.u_toneUp, state.toneUp / 100);
     gl.uniform1f(U.u_skinSmooth, state.skinSmooth / 100);
     gl.uniform1f(U.u_skinWhiten, state.skinWhiten / 100);
     gl.uniform1f(U.u_rosy, state.rosy / 100);
 
-    // 얼굴 성형
-    gl.uniform1f(U.u_hasFace, faceData.has ? 1 : 0);
-    gl.uniform1f(U.u_faceWidth, faceData.width);
-    gl.uniform2f(U.u_eyeL, faceData.eyeL[0], faceData.eyeL[1]);
-    gl.uniform2f(U.u_eyeR, faceData.eyeR[0], faceData.eyeR[1]);
-    gl.uniform2f(U.u_nose, faceData.nose[0], faceData.nose[1]);
-    gl.uniform2f(U.u_jawL, faceData.jawL[0], faceData.jawL[1]);
-    gl.uniform2f(U.u_jawR, faceData.jawR[0], faceData.jawR[1]);
-    gl.uniform2f(U.u_cheekL, faceData.cheekL[0], faceData.cheekL[1]);
-    gl.uniform2f(U.u_cheekR, faceData.cheekR[0], faceData.cheekR[1]);
-    gl.uniform2f(U.u_chin, faceData.chin[0], faceData.chin[1]);
+    // AI 다중 얼굴 (최대 3명)
+    const fEyes = new Float32Array(12), fJaw = new Float32Array(12), fCheek = new Float32Array(12), fNC = new Float32Array(12), fW = new Float32Array(3);
+    const fc = Math.min(3, faces.length);
+    for (let i = 0; i < fc; i++) {
+      const f = faces[i];
+      fEyes.set([f.eyeL[0], f.eyeL[1], f.eyeR[0], f.eyeR[1]], i * 4);
+      fJaw.set([f.jawL[0], f.jawL[1], f.jawR[0], f.jawR[1]], i * 4);
+      fCheek.set([f.cheekL[0], f.cheekL[1], f.cheekR[0], f.cheekR[1]], i * 4);
+      fNC.set([f.nose[0], f.nose[1], f.chin[0], f.chin[1]], i * 4);
+      fW[i] = f.width;
+    }
+    gl.uniform1f(U.u_faceCount, fc);
+    gl.uniform4fv(U.u_fEyes, fEyes); gl.uniform4fv(U.u_fJaw, fJaw);
+    gl.uniform4fv(U.u_fCheek, fCheek); gl.uniform4fv(U.u_fNoseChin, fNC); gl.uniform1fv(U.u_fWidth, fW);
     gl.uniform1f(U.u_eyeBig, state.eyeBig / 100);
     gl.uniform1f(U.u_jawSlim, state.jawSlim / 100);
     gl.uniform1f(U.u_faceSlim, state.faceSlim / 100);
     gl.uniform1f(U.u_noseSlim, state.noseSlim / 100);
+
+    // 가상 메이크업 & 배경 분리
+    const lc = hexToRgb01(state.lipColor);
+    gl.uniform3f(U.u_lipColor, lc[0], lc[1], lc[2]);
+    gl.uniform1f(U.u_lipAmt, state.lipAmt / 100);
+    gl.uniform1f(U.u_blushAmt, state.blushAmt / 100);
+    gl.uniform1f(U.u_eyeBright, state.eyeBright / 100);
+    gl.uniform1f(U.u_hasSeg, hasSeg ? 1 : 0);
+    gl.uniform1f(U.u_bgBlur, state.bgBlur / 100);
+    gl.uniform1f(U.u_cutout, state.cutout ? 1 : 0);
+
+    // 브러시 / 리퀴파이 / 잡티제거
+    gl.uniform1f(U.u_hasBrush, hasBrush ? 1 : 0);
+    const liqArr = new Float32Array(64);
+    const lCnt = Math.min(16, liqStrokes.length);
+    for (let i = 0; i < lCnt; i++) liqArr.set(liqStrokes[i], i * 4);
+    gl.uniform1f(U.u_liqCount, lCnt); gl.uniform4fv(U.u_liq, liqArr);
+
+    const spArr = new Float32Array(48);
+    const sCnt = Math.min(12, spotHeals.length);
+    for (let i = 0; i < sCnt; i++) spArr.set(spotHeals[i], i * 4);
+    gl.uniform1f(U.u_spotCount, sCnt); gl.uniform4fv(U.u_spots, spArr);
 
     // 기본 빛/색상
     gl.uniform1f(U.u_exposure, state.exposure / 100);
@@ -1180,15 +1551,22 @@
     gl.uniform1f(U.u_splitShadHue, state.splitShadHue / 360);
     gl.uniform1f(U.u_splitShadSat, state.splitShadSat / 100);
     gl.uniform1f(U.u_splitBalance, state.splitBalance / 100);
+    gl.uniform3f(U.u_calRGB, state.calR / 100, state.calG / 100, state.calB / 100);
+    gl.uniform1f(U.u_splashAmt, state.splashAmt / 100);
+    gl.uniform1f(U.u_splashHue, state.splashHue / 360);
+
+    // Color Transfer
+    gl.uniform1f(U.u_ctStrength, ctInfo.has ? state.ctStrength / 100 : 0);
+    gl.uniform3fv(U.u_ctSrcMean, ctInfo.srcMean); gl.uniform3fv(U.u_ctSrcStd, ctInfo.srcStd);
+    gl.uniform3fv(U.u_ctRefMean, ctInfo.refMean); gl.uniform3fv(U.u_ctRefStd, ctInfo.refStd);
 
     const flatHsl = new Float32Array(24);
     for (let i = 0; i < 8; i++) {
-      flatHsl[i*3] = state.hsl[i][0] / 100;
-      flatHsl[i*3+1] = state.hsl[i][1] / 100;
-      flatHsl[i*3+2] = state.hsl[i][2] / 100;
+      flatHsl[i*3] = state.hsl[i][0] / 100; flatHsl[i*3+1] = state.hsl[i][1] / 100; flatHsl[i*3+2] = state.hsl[i][2] / 100;
     }
     gl.uniform3fv(U.u_hsl, flatHsl);
 
+    // 효과
     gl.uniform1f(U.u_clarity, state.clarity / 100);
     gl.uniform1f(U.u_dehaze, state.dehaze / 100);
     gl.uniform1f(U.u_sharpen, state.sharpen / 100);
@@ -1197,7 +1575,13 @@
     gl.uniform1f(U.u_vignette, state.vignette / 100);
     gl.uniform1f(U.u_grain, state.grain / 100);
     gl.uniform1f(U.u_ca, state.ca / 100);
+    gl.uniform1f(U.u_lightLeak, state.lightLeak / 100);
+    gl.uniform1f(U.u_flare, state.flare / 100);
+    gl.uniform1f(U.u_hasOverlay, hasOverlay ? 1 : 0);
+    gl.uniform1f(U.u_overlayAmt, state.overlayAmt / 100);
+    gl.uniform1f(U.u_overlayBlend, state.overlayBlend);
 
+    // 마스크 & LUT
     gl.uniform1f(U.u_maskType, state.maskType);
     gl.uniform1f(U.u_maskInvert, state.maskInvert);
     gl.uniform2f(U.u_maskCenter, state.maskX / 100, state.maskY / 100);
@@ -1216,243 +1600,826 @@
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    if (showHist && !fullRes) {
-      clearTimeout(histTimer);
-      histTimer = setTimeout(updateHistogram, 120);
+    if (showHist && !fullRes && !lutExport && !camStream && !editVideo) {
+      clearTimeout(histTimer); histTimer = setTimeout(updateHistogram, 130);
     }
   }
 
-  // ===== ✨ AI 자동 보정 (히스토그램 + Gray World 분석) =====
+  // ===== Pure JS JPEG EXIF 파서 =====
+  function parseExif(buffer) {
+    const view = new DataView(buffer);
+    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+    let offset = 2;
+    while (offset < view.byteLength - 4) {
+      const marker = view.getUint16(offset, false); offset += 2;
+      if (marker === 0xFFE1) {
+        if (view.getUint32(offset + 2, false) !== 0x45786966) return null;
+        const tiff = offset + 8;
+        const little = view.getUint16(tiff, false) === 0x4949;
+        const get16 = p => view.getUint16(p, little);
+        const get32 = p => view.getUint32(p, little);
+        const readStr = (p, len) => {
+          let s = ""; for (let i = 0; i < len; i++) { const c = view.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); }
+          return s.trim();
+        };
+        const readRat = p => { const num = get32(p), den = get32(p + 4); return den ? num / den : 0; };
+        const res = {};
+        const parseIFD = dirOff => {
+          if (!dirOff || tiff + dirOff >= view.byteLength) return;
+          const cnt = get16(tiff + dirOff);
+          for (let i = 0; i < cnt; i++) {
+            const e = tiff + dirOff + 2 + i * 12;
+            if (e + 12 > view.byteLength) break;
+            const tag = get16(e), type = get16(e + 2), num = get32(e + 4);
+            const valOff = (num * (type === 5 ? 8 : type === 3 ? 2 : type === 4 ? 4 : 1)) > 4 ? tiff + get32(e + 8) : e + 8;
+            if (tag === 0x010F) res.make = readStr(valOff, num);
+            else if (tag === 0x0110) res.model = readStr(valOff, num);
+            else if (tag === 0x8769) parseIFD(get32(e + 8));
+            else if (tag === 0x9003) res.date = readStr(valOff, num);
+            else if (tag === 0x829A) res.exp = readRat(valOff);
+            else if (tag === 0x829D) res.fnum = readRat(valOff);
+            else if (tag === 0x8827) res.iso = get16(e + 8);
+            else if (tag === 0x920A) res.focal = readRat(valOff);
+          }
+        };
+        parseIFD(get32(tiff + 4));
+        return Object.keys(res).length ? res : null;
+      } else if ((marker & 0xFF00) !== 0xFF00) break;
+      else offset += view.getUint16(offset, false);
+    }
+    return null;
+  }
+
+  // ===== 이미지 통계 (Color Transfer용) =====
+  function computeImgStats(imgEl) {
+    const c = document.createElement("canvas"); c.width = 96; c.height = 96;
+    const ctx = c.getContext("2d"); ctx.drawImage(imgEl, 0, 0, 96, 96);
+    const d = ctx.getImageData(0, 0, 96, 96).data;
+    const n = d.length / 4;
+    let mr = 0, mg = 0, mb = 0;
+    for (let i = 0; i < d.length; i += 4) { mr += d[i]; mg += d[i+1]; mb += d[i+2]; }
+    mr /= n * 255; mg /= n * 255; mb /= n * 255;
+    let vr = 0, vg = 0, vb = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      vr += (d[i]/255 - mr) ** 2; vg += (d[i+1]/255 - mg) ** 2; vb += (d[i+2]/255 - mb) ** 2;
+    }
+    return { mean: [mr, mg, mb], std: [Math.sqrt(vr/n), Math.sqrt(vg/n), Math.sqrt(vb/n)] };
+  }
+
+  // ===== 이미지 로드 헬퍼 (HEIC 자동 변환 지원) =====
+  async function loadImageFile(file) {
+    let targetBlob = file;
+    const isHeic = /\.heic$|\.heif$/i.test(file.name) || /heic|heif/i.test(file.type);
+    if (isHeic) {
+      showToast("아이폰 HEIC 변환 중...", 0);
+      try {
+        if (!window.heic2any) {
+          await new Promise((res, rej) => {
+            const sc = document.createElement("script");
+            sc.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+            sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+          });
+        }
+        const conv = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
+        targetBlob = Array.isArray(conv) ? conv[0] : conv;
+      } catch {
+        alert("HEIC 변환에 실패했습니다. JPG/PNG로 시도해 주세요.");
+        return;
+      }
+    }
+
+    // EXIF 파싱
+    try {
+      const ab = await targetBlob.arrayBuffer();
+      exifData = parseExif(ab);
+      const exEl = document.getElementById("exifInfo");
+      if (exifData) {
+        const parts = [];
+        if (exifData.model) parts.push(`기종: ${exifData.make ? exifData.make + " " : ""}${exifData.model}`);
+        if (exifData.focal) parts.push(`${Math.round(exifData.focal)}mm`);
+        if (exifData.fnum) parts.push(`f/${exifData.fnum.toFixed(1)}`);
+        if (exifData.exp) parts.push(exifData.exp < 1 ? `1/${Math.round(1/exifData.exp)}s` : `${exifData.exp.toFixed(1)}s`);
+        if (exifData.iso) parts.push(`ISO ${exifData.iso}`);
+        if (exifData.date) parts.push(`촬영일: ${exifData.date}`);
+        exEl.textContent = parts.join(" · ");
+      } else {
+        exEl.textContent = "EXIF 정보 없음 (기본 날짜/프레임 사용 가능)";
+      }
+    } catch { exifData = null; }
+
+    stopCamera(); stopEditVideo();
+    const url = URL.createObjectURL(targetBlob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      setActiveImage(img);
+      showToast("사진 로드 완료");
+    };
+    img.src = url;
+  }
+
+  function setActiveImage(img) {
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (w > maxTex || h > maxTex) { const s = maxTex / Math.max(w, h); w = Math.floor(w*s); h = Math.floor(h*s); }
+    loadedImg = { img, origW: w, origH: h };
+
+    // 이전 AI/브러시 초기화
+    faces = []; hasSeg = false; hasBrush = false; liqStrokes = []; spotHeals = [];
+    bctx.clearRect(0, 0, 512, 512);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, brushTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+
+    document.getElementById("faceStatus").className = "status-txt";
+    document.getElementById("faceStatus").textContent = "[AI 얼굴 인식] 클릭 시 성형·메이크업 활성화";
+    document.getElementById("faceSliders").style.opacity = "0.4";
+    document.getElementById("faceSliders").style.pointerEvents = "none";
+    document.getElementById("btnResetFace").style.display = "none";
+
+    document.getElementById("segStatus").className = "status-txt";
+    document.getElementById("segStatus").textContent = "[AI 배경 분리] 클릭 시 아웃포커싱·누끼 활성화";
+    document.getElementById("segSliders").style.opacity = "0.4";
+    document.getElementById("segSliders").style.pointerEvents = "none";
+    document.getElementById("btnCutout").style.display = "none";
+
+    // Color Transfer 소스 통계 업데이트
+    const st = computeImgStats(img);
+    ctInfo.srcMean = st.mean; ctInfo.srcStd = st.std;
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+
+    document.getElementById("emptyState").style.display = "none";
+    canvas.style.display = "block";
+    ["btnReset","btnSave","btnSplit","btnHist","btnAiAuto","btnQuickFlash","btnDetectFace","btnDetectSeg","btnLoadRef","btnExportCube","btnWbPick"].forEach(id => {
+      document.getElementById(id).disabled = false;
+    });
+    zoom = 1; panX = 0; panY = 0; applyZoomUI();
+    updateHistoryBtns();
+    render();
+  }
+
+  const filePhoto = document.getElementById("filePhoto");
+  document.getElementById("btnOpen").onclick = () => filePhoto.click();
+  document.getElementById("emptyState").onclick = () => filePhoto.click();
+  filePhoto.addEventListener("change", e => { if (e.target.files[0]) loadImageFile(e.target.files[0]); filePhoto.value = ""; });
+
+  // ===== ✨ AI 자동 보정 & 톤업 플래시 =====
   document.getElementById("btnAiAuto").onclick = () => {
     if (!loadedImg) return;
-    const c = document.createElement("canvas");
-    c.width = 128; c.height = 128;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(loadedImg.img, 0, 0, 128, 128);
+    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d"); ctx.drawImage(loadedImg.img, 0, 0, 128, 128);
     const d = ctx.getImageData(0, 0, 128, 128).data;
-
     let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumSat = 0;
-    const hist = new Uint32Array(256);
-    const n = d.length / 4;
+    const hist = new Uint32Array(256), n = d.length / 4;
     for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i+1], b = d[i+2];
-      const l = Math.round(0.2126*r + 0.7152*g + 0.0722*b);
-      hist[l]++;
-      sumR += r; sumG += g; sumB += b; sumL += l;
-      sumSat += (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+      const r = d[i], g = d[i+1], b = d[i+2], l = Math.round(0.2126*r + 0.7152*g + 0.0722*b);
+      hist[l]++; sumR += r; sumG += g; sumB += b; sumL += l;
+      sumSat += (Math.max(r,g,b) - Math.min(r,g,b)) / 255;
     }
-
-    const avgR = sumR / n, avgG = sumG / n, avgB = sumB / n;
-    const avgL = sumL / n / 255;
-    const avgSat = sumSat / n;
-
-    // 5%, 95% 퍼센타일 계산
     let acc = 0, p5 = 0, p95 = 255;
-    for (let i = 0; i < 256; i++) {
-      acc += hist[i];
-      if (!p5 && acc >= n * 0.05) p5 = i;
-      if (acc >= n * 0.95) { p95 = i; break; }
-    }
-    const range = (p95 - p5) / 255;
-
-    // 자동 값 산출
-    const autoExp = Math.round(Math.max(-50, Math.min(65, (0.50 - avgL) * 140)));
-    const autoCon = Math.round(Math.max(-15, Math.min(35, (0.72 - range) * 65)));
-    const autoShad = p5 < 35 ? Math.round(Math.min(40, (40 - p5) * 0.9)) : 8;
-    const autoHigh = p95 > 235 ? -Math.round(Math.min(35, (p95 - 225) * 1.1)) : -8;
-    const autoTemp = Math.round(Math.max(-30, Math.min(30, ((avgB - avgR) / 255) * 110)));
-    const autoTint = Math.round(Math.max(-18, Math.min(18, (((avgR + avgB) * 0.5 - avgG) / 255) * 90)));
-    const autoVib = avgSat < 0.25 ? Math.round(Math.min(35, (0.30 - avgSat) * 130)) : 12;
-
-    state.exposure = autoExp;
-    state.contrast = autoCon;
-    state.shadows = autoShad;
-    state.highlights = autoHigh;
-    state.temp = autoTemp;
-    state.tint = autoTint;
-    state.vibrance = autoVib;
-    state.clarity = 12;
-    state.sharpen = 14;
-
-    syncUI(); render(); pushHistory();
-    showToast("✨ AI 자동 보정 완료");
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (!p5 && acc >= n*0.05) p5 = i; if (acc >= n*0.95) { p95 = i; break; } }
+    state.exposure = Math.round(Math.max(-50, Math.min(65, (0.50 - sumL/n/255) * 140)));
+    state.contrast = Math.round(Math.max(-15, Math.min(35, (0.72 - (p95-p5)/255) * 65)));
+    state.shadows = p5 < 35 ? Math.round(Math.min(40, (40 - p5) * 0.9)) : 8;
+    state.highlights = p95 > 235 ? -Math.round(Math.min(35, (p95 - 225) * 1.1)) : -8;
+    state.temp = Math.round(Math.max(-30, Math.min(30, ((sumB - sumR)/n/255) * 110)));
+    state.tint = Math.round(Math.max(-18, Math.min(18, (((sumR+sumB)*0.5 - sumG)/n/255) * 90)));
+    state.vibrance = sumSat/n < 0.25 ? Math.round(Math.min(35, (0.30 - sumSat/n) * 130)) : 12;
+    state.clarity = 12; state.sharpen = 14;
+    syncUI(); render(); pushHistory(); showToast("✨ AI 자동 보정 완료");
   };
 
-  // ⚡ 톤업 플래시 원터치
   document.getElementById("btnQuickFlash").onclick = () => {
     if (!loadedImg) return;
-    state.toneUp = 58;
-    state.skinSmooth = 40;
-    state.skinWhiten = 28;
-    state.rosy = 18;
-    state.shadows = Math.max(state.shadows, 18);
-    state.highlights = Math.min(state.highlights, -15);
+    state.toneUp = 58; state.skinSmooth = 40; state.skinWhiten = 28; state.rosy = 18;
+    state.shadows = Math.max(state.shadows, 18); state.highlights = Math.min(state.highlights, -15);
     state.bloom = Math.max(state.bloom, 15);
-    syncUI(); render(); pushHistory();
-    showToast("⚡ 톤업 플래시 적용됨");
+    syncUI(); render(); pushHistory(); showToast("⚡ 톤업 플래시 적용됨");
   };
 
-  // ===== 🤖 AI 얼굴 인식 (MediaPipe Face Landmarker) =====
-  const faceStatusEl = document.getElementById("faceStatus");
-  const faceSlidersEl = document.getElementById("faceSliders");
-  const btnDetectFace = document.getElementById("btnDetectFace");
-  const btnResetFace = document.getElementById("btnResetFace");
+  // ===== 🤖 AI 다중 얼굴 인식 + 가상 메이크업 마스크 생성 =====
+  let visionMod = null;
+  async function getMediaPipeVision() {
+    if (!visionMod) {
+      visionMod = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    }
+    return visionMod;
+  }
 
-  btnDetectFace.onclick = async () => {
+  function buildMakeupTexture(allLandmarks) {
+    const mc = document.createElement("canvas"); mc.width = 512; mc.height = 512;
+    const ctx = mc.getContext("2d");
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.globalCompositeOperation = "lighter";
+
+    const lipOuter = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+    const lipInner = [78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
+
+    allLandmarks.forEach(lm => {
+      // 1. Red 채널: 입술 마스크
+      ctx.save();
+      ctx.filter = "blur(2px)";
+      ctx.fillStyle = "rgb(255,0,0)";
+      ctx.beginPath();
+      lipOuter.forEach((idx, i) => { const x = lm[idx].x*512, y = lm[idx].y*512; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // 2. Green 채널: 양쪽 볼 블러셔
+      const drawSoftDot = (ptIdx, rad, color) => {
+        const cx = lm[ptIdx].x * 512, cy = lm[ptIdx].y * 512;
+        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
+        g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2); ctx.fill();
+      };
+      const fw = Math.hypot((lm[454].x - lm[234].x)*512, (lm[454].y - lm[234].y)*512);
+      drawSoftDot(118, fw * 0.22, "rgba(0,255,0,0.95)");
+      drawSoftDot(347, fw * 0.22, "rgba(0,255,0,0.95)");
+
+      // 3. Blue 채널: 눈 밑 다크서클 + 치아(입안)
+      drawSoftDot(119, fw * 0.14, "rgba(0,0,255,0.75)");
+      drawSoftDot(348, fw * 0.14, "rgba(0,0,255,0.75)");
+      ctx.save();
+      ctx.filter = "blur(2px)";
+      ctx.fillStyle = "rgb(0,0,255)";
+      ctx.beginPath();
+      lipInner.forEach((idx, i) => { const x = lm[idx].x*512, y = lm[idx].y*512; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, makeupTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mc);
+  }
+
+  document.getElementById("btnDetectFace").onclick = async () => {
     if (!loadedImg) return;
-    btnDetectFace.disabled = true;
-    faceStatusEl.className = "face-status";
-    faceStatusEl.textContent = "AI 모델 로딩 중... (첫 1회만 약 3초)";
+    const btn = document.getElementById("btnDetectFace");
+    const st = document.getElementById("faceStatus");
+    btn.disabled = true; st.className = "status-txt"; st.textContent = "AI 얼굴 모델 로딩 중...";
     showToast("🤖 AI 얼굴 인식 중...", 0);
 
     try {
       if (!faceLandmarker) {
-        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
-        const fileset = await vision.FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-        );
+        const vision = await getMediaPipeVision();
+        const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
         faceLandmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
           baseOptions: {
             modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
             delegate: "GPU"
           },
-          runningMode: "IMAGE",
-          numFaces: 1
+          runningMode: "IMAGE", numFaces: 3
         });
       }
-
       const res = faceLandmarker.detect(loadedImg.img);
-      if (!res.faceLandmarks || res.faceLandmarks.length === 0) {
-        faceData.has = false;
-        faceStatusEl.textContent = "얼굴을 찾지 못했습니다. 정면 인물 사진에서 시도하세요.";
-        faceSlidersEl.style.opacity = "0.4";
-        faceSlidersEl.style.pointerEvents = "none";
+      if (!res.faceLandmarks || !res.faceLandmarks.length) {
+        faces = []; st.textContent = "얼굴을 찾지 못했습니다.";
         showToast("얼굴을 찾지 못했습니다");
       } else {
-        const lm = res.faceLandmarks[0];
-        const avgPt = (a, b) => [(lm[a].x + lm[b].x) * 0.5, (lm[a].y + lm[b].y) * 0.5];
-        const pt = i => [lm[i].x, lm[i].y];
-
-        const eyeL = avgPt(33, 133);
-        const eyeR = avgPt(362, 263);
-        const cheekL = pt(234);
-        const cheekR = pt(454);
         const asp = loadedImg.origW / Math.max(loadedImg.origH, 1);
-        const fw = Math.hypot((cheekR[0] - cheekL[0]) * asp, cheekR[1] - cheekL[1]);
-
-        faceData = {
-          has: true, width: fw,
-          eyeL, eyeR,
-          nose: pt(1),
-          jawL: pt(172), jawR: pt(397),
-          cheekL, cheekR,
-          chin: pt(152)
-        };
-
-        faceStatusEl.className = "face-status ok";
-        faceStatusEl.textContent = "얼굴 인식 완료! 슬라이더로 성형 보정 가능";
-        faceSlidersEl.style.opacity = "1";
-        faceSlidersEl.style.pointerEvents = "auto";
-        btnResetFace.style.display = "inline-flex";
-        render();
-        showToast("✅ AI 얼굴 인식 완료!");
+        faces = res.faceLandmarks.slice(0, 3).map(lm => {
+          const avg = (a, b) => [(lm[a].x+lm[b].x)*0.5, (lm[a].y+lm[b].y)*0.5];
+          const pt = i => [lm[i].x, lm[i].y];
+          const cL = pt(234), cR = pt(454);
+          return {
+            width: Math.hypot((cR[0]-cL[0])*asp, cR[1]-cL[1]),
+            eyeL: avg(33,133), eyeR: avg(362,263), nose: pt(1),
+            jawL: pt(172), jawR: pt(397), cheekL: cL, cheekR: cR, chin: pt(152)
+          };
+        });
+        buildMakeupTexture(res.faceLandmarks.slice(0, 3));
+        st.className = "status-txt ok"; st.textContent = `얼굴 ${faces.length}명 인식 완료! 성형·메이크업 활성`;
+        document.getElementById("faceSliders").style.opacity = "1";
+        document.getElementById("faceSliders").style.pointerEvents = "auto";
+        document.getElementById("btnResetFace").style.display = "inline-flex";
+        render(); showToast(`✅ 얼굴 ${faces.length}명 인식 완료!`);
       }
     } catch (err) {
-      console.error(err);
-      faceStatusEl.textContent = "AI 로드 실패 (인터넷 연결을 확인하세요)";
-      showToast("AI 로드 실패");
-    } finally {
-      btnDetectFace.disabled = false;
-    }
+      console.error(err); st.textContent = "AI 로드 실패 (인터넷 연결 확인)"; showToast("AI 로드 실패");
+    } finally { btn.disabled = false; }
   };
 
-  btnResetFace.onclick = () => {
-    state.eyeBig = 0; state.jawSlim = 0; state.faceSlim = 0; state.noseSlim = 0;
+  document.getElementById("btnResetFace").onclick = () => {
+    state.eyeBig = state.jawSlim = state.faceSlim = state.noseSlim = state.lipAmt = state.blushAmt = state.eyeBright = 0;
     syncUI(); render(); pushHistory();
   };
+  document.getElementById("lipColor").addEventListener("input", e => { state.lipColor = e.target.value; render(); });
 
-  // ===== 실시간 RGB 히스토그램 =====
-  const histOff = document.createElement("canvas");
-  histOff.width = 96; histOff.height = 96;
+  // ===== 🖼️ AI 배경 분리 (아웃포커싱 & 누끼) =====
+  document.getElementById("btnDetectSeg").onclick = async () => {
+    if (!loadedImg) return;
+    const btn = document.getElementById("btnDetectSeg");
+    const st = document.getElementById("segStatus");
+    btn.disabled = true; st.className = "status-txt"; st.textContent = "AI 배경 분리 모델 로딩 중...";
+    showToast("🖼️ AI 배경 분리 중...", 0);
+
+    try {
+      if (!imageSegmenter) {
+        const vision = await getMediaPipeVision();
+        const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+        imageSegmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite",
+            delegate: "GPU"
+          },
+          runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false
+        });
+      }
+      const res = imageSegmenter.segment(loadedImg.img);
+      const mask = res.confidenceMasks[res.confidenceMasks.length - 1];
+      const w = mask.width, h = mask.height;
+      const fArr = mask.getAsFloat32Array();
+      const rgba = new Uint8Array(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        const v = Math.max(0, Math.min(255, Math.round(fArr[i] * 255)));
+        rgba[i*4] = v; rgba[i*4+1] = v; rgba[i*4+2] = v; rgba[i*4+3] = 255;
+      }
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, segTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      hasSeg = true;
+      st.className = "status-txt ok"; st.textContent = "배경 분리 완료! 보케·누끼 사용 가능";
+      document.getElementById("segSliders").style.opacity = "1";
+      document.getElementById("segSliders").style.pointerEvents = "auto";
+      document.getElementById("btnCutout").style.display = "inline-flex";
+      if (state.bgBlur === 0) state.bgBlur = 45;
+      syncUI(); render(); pushHistory(); showToast("✅ AI 배경 분리 완료!");
+    } catch (err) {
+      console.error(err); st.textContent = "AI 배경 분리 실패"; showToast("배경 분리 실패");
+    } finally { btn.disabled = false; }
+  };
+
+  document.getElementById("btnCutout").onclick = e => {
+    state.cutout = state.cutout ? 0 : 1;
+    e.target.textContent = "배경 투명: " + (state.cutout ? "ON" : "OFF");
+    e.target.classList.toggle("active", !!state.cutout);
+    if (state.cutout) document.getElementById("exportFormat").value = "image/png";
+    render(); pushHistory();
+  };
+
+  // ===== 🎨 색감 훔치기 (Color Transfer) =====
+  const fileRef = document.getElementById("fileRef");
+  document.getElementById("btnLoadRef").onclick = () => fileRef.click();
+  fileRef.addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const st = computeImgStats(img);
+      ctInfo.has = true; ctInfo.refMean = st.mean; ctInfo.refStd = st.std;
+      document.getElementById("refName").textContent = f.name;
+      document.getElementById("refName").classList.add("ok");
+      document.getElementById("btnClearRef").style.display = "inline-flex";
+      document.getElementById("ctRow").style.display = "block";
+      render(); showToast("🎨 색감 이식 완료!");
+    };
+    img.src = url; fileRef.value = "";
+  });
+  document.getElementById("btnClearRef").onclick = () => {
+    ctInfo.has = false;
+    document.getElementById("refName").textContent = "레퍼런스 사진 미선택";
+    document.getElementById("refName").classList.remove("ok");
+    document.getElementById("btnClearRef").style.display = "none";
+    document.getElementById("ctRow").style.display = "none";
+    render();
+  };
+
+  // ===== 💧 스포이드 화이트밸런스 =====
+  document.getElementById("btnWbPick").onclick = e => {
+    wbPickMode = !wbPickMode;
+    e.target.classList.toggle("active", wbPickMode);
+    if (wbPickMode) showToast("사진에서 흰색/회색 부분을 탭하세요", 2500);
+  };
+
+  // ===== .cube 3D LUT 추출 (GPU 17x17x17 정확 렌더) =====
+  document.getElementById("btnExportCube").onclick = () => {
+    const N = 17, W = N * N, H = N;
+    const idPixels = new Uint8Array(W * H * 4);
+    for (let b = 0; b < N; b++) {
+      for (let g = 0; g < N; g++) {
+        for (let r = 0; r < N; r++) {
+          const x = b * N + r, y = g;
+          const p = (y * W + x) * 4;
+          idPixels[p] = Math.round(r / (N - 1) * 255);
+          idPixels[p+1] = Math.round(g / (N - 1) * 255);
+          idPixels[p+2] = Math.round(b / (N - 1) * 255);
+          idPixels[p+3] = 255;
+        }
+      }
+    }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, idPixels);
+    render(false, true);
+
+    const outPx = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, outPx);
+
+    // 원본 이미지 텍스처 복구
+    if (loadedImg) {
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, loadedImg.img);
+      render();
+    }
+
+    let cube = `TITLE "LoomRaw_Custom_LUT"\nLUT_3D_SIZE ${N}\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n`;
+    for (let b = 0; b < N; b++) {
+      for (let g = 0; g < N; g++) {
+        for (let r = 0; r < N; r++) {
+          const x = b * N + r, y = (H - 1) - g; // WebGL readPixels Y-flip 보정
+          const p = (y * W + x) * 4;
+          cube += `${(outPx[p]/255).toFixed(5)} ${(outPx[p+1]/255).toFixed(5)} ${(outPx[p+2]/255).toFixed(5)}\n`;
+        }
+      }
+    }
+    const a = document.createElement("a");
+    a.download = `LoomRaw_LUT_${Date.now()}.cube`;
+    a.href = URL.createObjectURL(new Blob([cube], { type: "text/plain" }));
+    a.click();
+    showToast("✅ .cube LUT 파일 저장됨");
+  };
+
+  // ===== 이중 노출 오버레이 =====
+  const fileOverlay = document.getElementById("fileOverlay");
+  document.getElementById("btnLoadOverlay").onclick = () => fileOverlay.click();
+  fileOverlay.addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, overlayTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      hasOverlay = true;
+      document.getElementById("overlayName").textContent = f.name;
+      document.getElementById("overlayName").classList.add("ok");
+      document.getElementById("btnClearOverlay").style.display = "inline-flex";
+      document.getElementById("overlayControls").style.display = "block";
+      render();
+    };
+    img.src = url; fileOverlay.value = "";
+  });
+  document.getElementById("btnClearOverlay").onclick = () => {
+    hasOverlay = false;
+    document.getElementById("overlayName").textContent = "오버레이 이미지 없음";
+    document.getElementById("overlayName").classList.remove("ok");
+    document.getElementById("btnClearOverlay").style.display = "none";
+    document.getElementById("overlayControls").style.display = "none";
+    render();
+  };
+  document.querySelectorAll("[data-blend]").forEach(b => {
+    b.onclick = () => {
+      state.overlayBlend = Number(b.dataset.blend);
+      document.querySelectorAll("[data-blend]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); render();
+    };
+  });
+
+  // ===== 🖌️ 브러시 (모자이크/블러/잡티/리퀴파이) & 핀치 줌 & 스포이드 =====
+  document.querySelectorAll("[data-bmode]").forEach(b => {
+    b.onclick = () => {
+      brushMode = b.dataset.bmode;
+      document.querySelectorAll("[data-bmode]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      if (brushMode !== "none") showToast(`${b.textContent} 모드 활성`, 1400);
+    };
+  });
+  document.getElementById("brushSize").addEventListener("input", e => {
+    brushSize = Number(e.target.value);
+    document.getElementById("brushSizeVal").textContent = brushSize;
+  });
+  document.getElementById("btnClearBrush").onclick = () => {
+    bctx.clearRect(0, 0, 512, 512); hasBrush = false; liqStrokes = []; spotHeals = [];
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, brushTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+    render(); showToast("브러시 초기화 완료");
+  };
+
+  function uploadBrushTex() {
+    hasBrush = true;
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, brushTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, brushCanvas);
+  }
+  function paintBrushAt(u, v) {
+    const x = u * 512, y = v * 512, r = brushSize * 0.65;
+    bctx.save();
+    if (brushMode === "erase") {
+      bctx.globalCompositeOperation = "destination-out";
+      bctx.fillStyle = "rgba(0,0,0,1)";
+    } else {
+      bctx.globalCompositeOperation = "lighter";
+      bctx.fillStyle = brushMode === "mosaic" ? "rgba(255,0,0,0.45)" : "rgba(0,255,0,0.45)";
+    }
+    bctx.beginPath(); bctx.arc(x, y, r, 0, Math.PI * 2); bctx.fill();
+    bctx.restore();
+    uploadBrushTex(); render();
+  }
+
+  const getCanvasUV = (clientX, clientY) => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      u: Math.max(0, Math.min(1, (clientX - r.left) / r.width)),
+      v: Math.max(0, Math.min(1, (clientY - r.top) / r.height))
+    };
+  };
+
+  // 포인터 통합 관리 (핀치 줌 + 브러시 + 스포이드 + 길게눌러 비교)
+  const pointers = new Map();
+  let pinchStartDist = 0, pinchStartZoom = 1, panStart = null, liqStart = null, isPainting = false;
+
+  canvas.addEventListener("pointerdown", e => {
+    if (!loadedImg) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 두 손가락 핀치 줌 시작
+    if (pointers.size === 2) {
+      isPainting = false; bypass = false; badge.classList.remove("show");
+      const pts = [...pointers.values()];
+      pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchStartZoom = zoom;
+      return;
+    }
+
+    const { u, v } = getCanvasUV(e.clientX, e.clientY);
+
+    // 스포이드 WB
+    if (wbPickMode) {
+      const c = document.createElement("canvas"); c.width = 1; c.height = 1;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(loadedImg.img, u * loadedImg.origW, v * loadedImg.origH, 1, 1, 0, 0, 1, 1);
+      const px = ctx.getImageData(0, 0, 1, 1).data;
+      const avg = (px[0] + px[1] + px[2]) / 3;
+      state.temp = Math.round(Math.max(-100, Math.min(100, ((px[2] - px[0]) / 255) * 180)));
+      state.tint = Math.round(Math.max(-100, Math.min(100, ((avg - px[1]) / 255) * 180)));
+      wbPickMode = false; document.getElementById("btnWbPick").classList.remove("active");
+      syncUI(); render(); pushHistory(); showToast("💧 화이트밸런스 보정 완료");
+      return;
+    }
+
+    // 브러시 모드
+    if (brushMode !== "none") {
+      if (brushMode === "heal") {
+        if (spotHeals.length >= 12) spotHeals.shift();
+        spotHeals.push([u, v, brushSize * 0.0012, 0]);
+        render(); showToast(`잡티 제거 (${spotHeals.length}/12)`);
+      } else if (brushMode === "liquify") {
+        liqStart = { u, v };
+      } else {
+        isPainting = true; paintBrushAt(u, v);
+      }
+      return;
+    }
+
+    // 확대 상태면 팬 이동, 아니면 원본 비교
+    if (zoom > 1.05) {
+      panStart = { x: e.clientX - panX, y: e.clientY - panY };
+    } else if (!splitMode && !camStream) {
+      bypass = true; badge.textContent = "원본"; badge.classList.add("show"); render();
+    }
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      zoom = Math.max(1, Math.min(4.5, pinchStartZoom * (dist / Math.max(pinchStartDist, 10))));
+      if (zoom <= 1.02) { zoom = 1; panX = 0; panY = 0; }
+      applyZoomUI();
+      return;
+    }
+    if (isPainting) {
+      const { u, v } = getCanvasUV(e.clientX, e.clientY);
+      paintBrushAt(u, v);
+    } else if (panStart) {
+      panX = e.clientX - panStart.x; panY = e.clientY - panStart.y; applyZoomUI();
+    }
+  });
+
+  const onPtrEnd = e => {
+    if (liqStart && pointers.has(e.pointerId)) {
+      const { u, v } = getCanvasUV(e.clientX, e.clientY);
+      const dx = Math.max(-0.08, Math.min(0.08, u - liqStart.u));
+      const dy = Math.max(-0.08, Math.min(0.08, v - liqStart.v));
+      if (Math.hypot(dx, dy) > 0.005) {
+        if (liqStrokes.length >= 16) liqStrokes.shift();
+        liqStrokes.push([liqStart.u, liqStart.v, dx, dy]);
+        render(); showToast(`리퀴파이 (${liqStrokes.length}/16)`);
+      }
+      liqStart = null;
+    }
+    pointers.delete(e.pointerId);
+    isPainting = false; panStart = null;
+    if (bypass) { bypass = false; badge.classList.remove("show"); render(); }
+  };
+  window.addEventListener("pointerup", onPtrEnd);
+  window.addEventListener("pointercancel", onPtrEnd);
+
+  // ===== 📸 실시간 필터 카메라 =====
+  async function startCamera() {
+    stopCamera(); stopEditVideo();
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      camVideo = document.createElement("video");
+      camVideo.srcObject = camStream; camVideo.playsInline = true; camVideo.muted = true;
+      await camVideo.play();
+      loadedImg = { img: camVideo, origW: camVideo.videoWidth || 720, origH: camVideo.videoHeight || 1280 };
+      document.getElementById("emptyState").style.display = "none";
+      canvas.style.display = "block";
+      document.getElementById("camBar").style.display = "flex";
+      const loop = () => {
+        if (!camStream) return;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, camVideo);
+        render();
+        camRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch { alert("카메라 권한을 허용해 주세요 (HTTPS 환경 필요)."); }
+  }
+  function stopCamera() {
+    if (camRaf) cancelAnimationFrame(camRaf);
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    document.getElementById("camBar").style.display = "none";
+  }
+  document.getElementById("btnStartCam").onclick = startCamera;
+  document.getElementById("btnCamStop").onclick = stopCamera;
+  document.getElementById("btnCamFlip").onclick = () => { camFacing = camFacing === "user" ? "environment" : "user"; startCamera(); };
+  document.getElementById("btnCamSnap").onclick = () => {
+    if (!camVideo) return;
+    const snap = document.createElement("canvas");
+    snap.width = camVideo.videoWidth; snap.height = camVideo.videoHeight;
+    snap.getContext("2d").drawImage(camVideo, 0, 0);
+    const img = new Image();
+    img.onload = () => { stopCamera(); setActiveImage(img); showToast("📸 촬영 완료!"); };
+    img.src = snap.toDataURL("image/jpeg", 0.96);
+  };
+
+  // ===== 🎬 짧은 동영상 필터 적용 =====
+  const fileVideo = document.getElementById("fileVideo");
+  document.getElementById("btnLoadVideo").onclick = () => fileVideo.click();
+  function stopEditVideo() {
+    if (vidRaf) cancelAnimationFrame(vidRaf);
+    if (editVideo) { editVideo.pause(); URL.revokeObjectURL(editVideo.src); editVideo = null; }
+    document.getElementById("videoCtrlBox").style.display = "none";
+  }
+  fileVideo.addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    stopCamera(); stopEditVideo();
+    editVideo = document.createElement("video");
+    editVideo.src = URL.createObjectURL(f); editVideo.loop = true; editVideo.muted = true; editVideo.playsInline = true;
+    editVideo.onloadeddata = () => {
+      editVideo.play();
+      loadedImg = { img: editVideo, origW: editVideo.videoWidth, origH: editVideo.videoHeight };
+      document.getElementById("emptyState").style.display = "none";
+      canvas.style.display = "block";
+      document.getElementById("videoCtrlBox").style.display = "block";
+      document.getElementById("videoStatus").textContent = `${f.name} (실시간 필터 적용 중)`;
+      const loop = () => {
+        if (!editVideo) return;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, editVideo);
+        render();
+        vidRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    };
+    fileVideo.value = "";
+  });
+  document.getElementById("btnStopVideo").onclick = stopEditVideo;
+  document.getElementById("btnRecVideo").onclick = () => {
+    if (!editVideo) return;
+    if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.stop(); return; }
+    const chunks = [];
+    const stream = canvas.captureStream(30);
+    mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm" });
+    mediaRecorder.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+    mediaRecorder.onstop = () => {
+      const a = document.createElement("a");
+      a.download = `LoomRaw_Video_${Date.now()}.webm`;
+      a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+      a.click();
+      document.getElementById("btnRecVideo").textContent = "⏺ 필터 적용 저장";
+      showToast("🎬 동영상 저장 완료!");
+    };
+    editVideo.currentTime = 0; editVideo.loop = false; editVideo.play();
+    mediaRecorder.start();
+    document.getElementById("btnRecVideo").textContent = "⏹ 녹화 중지";
+    showToast("⏺ 필터 동영상 녹화 중...", 0);
+    editVideo.onended = () => { if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop(); editVideo.loop = true; editVideo.play(); };
+  };
+
+  // ===== 📦 여러 장 일괄 보정 (Batch Edit) =====
+  const fileBatch = document.getElementById("fileBatch");
+  document.getElementById("btnBatch").onclick = () => fileBatch.click();
+  fileBatch.addEventListener("change", async e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    const st = document.getElementById("batchStatus");
+    for (let i = 0; i < files.length; i++) {
+      st.textContent = `일괄 처리 중... (${i + 1} / ${files.length})`;
+      showToast(`📦 일괄 보정 (${i+1}/${files.length})`, 0);
+      await new Promise(resolve => {
+        const url = URL.createObjectURL(files[i]);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          loadedImg = { img, origW: img.naturalWidth, origH: img.naturalHeight };
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          render(true);
+          canvas.toBlob(blob => {
+            if (blob) {
+              const a = document.createElement("a");
+              a.download = `Batch_${i + 1}_${files[i].name.replace(/\.[^.]+$/, "")}.jpg`;
+              a.href = URL.createObjectURL(blob); a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            }
+            setTimeout(resolve, 350);
+          }, "image/jpeg", 0.94);
+        };
+        img.src = url;
+      });
+    }
+    render(false);
+    st.textContent = `✅ ${files.length}장 일괄 저장 완료!`;
+    showToast(`✅ ${files.length}장 일괄 저장 완료!`);
+    fileBatch.value = "";
+  });
+
+  // ===== 히스토그램 =====
+  const histOff = document.createElement("canvas"); histOff.width = 96; histOff.height = 96;
   const histOffCtx = histOff.getContext("2d", { willReadFrequently: true });
-  const histCanvas = document.getElementById("histCanvas");
-  const hctx = histCanvas.getContext("2d");
-
+  const histCanvas = document.getElementById("histCanvas"), hctx = histCanvas.getContext("2d");
   function updateHistogram() {
     if (!loadedImg || !showHist) return;
     histOffCtx.drawImage(canvas, 0, 0, 96, 96);
     const d = histOffCtx.getImageData(0, 0, 96, 96).data;
     const r = new Uint32Array(64), g = new Uint32Array(64), b = new Uint32Array(64);
     for (let i = 0; i < d.length; i += 4) { r[d[i]>>2]++; g[d[i+1]>>2]++; b[d[i+2]>>2]++; }
-    let mx = 1;
-    for (let i = 1; i < 63; i++) mx = Math.max(mx, r[i], g[i], b[i]);
+    let mx = 1; for (let i = 1; i < 63; i++) mx = Math.max(mx, r[i], g[i], b[i]);
     const W = histCanvas.width, H = histCanvas.height;
-    hctx.clearRect(0, 0, W, H);
-    hctx.globalCompositeOperation = "screen";
+    hctx.clearRect(0, 0, W, H); hctx.globalCompositeOperation = "screen";
     const drawCh = (arr, color) => {
       hctx.fillStyle = color; hctx.beginPath(); hctx.moveTo(0, H);
       for (let i = 0; i < 64; i++) hctx.lineTo((i/63)*W, H - Math.min(1, arr[i]/mx)*(H-4));
       hctx.lineTo(W, H); hctx.closePath(); hctx.fill();
     };
-    drawCh(r, "rgba(239,68,68,0.65)");
-    drawCh(g, "rgba(34,197,94,0.65)");
-    drawCh(b, "rgba(59,130,246,0.65)");
+    drawCh(r, "rgba(239,68,68,0.65)"); drawCh(g, "rgba(34,197,94,0.65)"); drawCh(b, "rgba(59,130,246,0.65)");
     hctx.globalCompositeOperation = "source-over";
   }
 
-  // ===== 슬라이더 & UI 동기화 =====
+  // ===== UI 동기화 =====
   const sliderKeys = [
     "toneUp","skinSmooth","skinWhiten","rosy","eyeBig","jawSlim","faceSlim","noseSlim",
+    "lipAmt","blushAmt","eyeBright","bgBlur",
     "exposure","contrast","highlights","shadows","whites","blacks","fade",
     "temp","tint","vibrance","saturation",
     "splitHighHue","splitHighSat","splitShadHue","splitShadSat","splitBalance",
-    "clarity","dehaze","sharpen","denoise","bloom","vignette","grain","ca",
+    "calR","calG","calB","splashAmt","splashHue","ctStrength",
+    "clarity","dehaze","sharpen","denoise","bloom","vignette","grain","ca","lightLeak","flare","overlayAmt",
     "lutStrength","maskX","maskY","maskRadius","maskFeather",
     "maskExp","maskCon","maskSat","maskTemp","straighten","perspV","perspH"
   ];
   const baseDefaults = makeDefaultState();
-
   function syncUI() {
     sliderKeys.forEach(k => {
-      const el = document.getElementById(k);
-      if (!el) return;
+      const el = document.getElementById(k); if (!el) return;
       el.value = state[k];
       const v = document.querySelector(`[data-reset="${k}"]`);
       if (v) {
         if (k === "exposure") v.textContent = (state[k] / 100).toFixed(2);
-        else if (k === "lutStrength") v.textContent = state[k] + "%";
-        else if (k === "straighten" || k === "splitHighHue" || k === "splitShadHue") v.textContent = state[k] + "°";
+        else if (k === "lutStrength" || k === "ctStrength") v.textContent = state[k] + "%";
+        else if (["straighten","splitHighHue","splitShadHue","splashHue"].includes(k)) v.textContent = state[k] + "°";
         else v.textContent = state[k];
       }
     });
+    document.getElementById("lipColor").value = state.lipColor;
     syncHslUI(); syncMaskUI(); syncCropUI(); uploadCurveTex(); drawCurveUI();
   }
-
   sliderKeys.forEach(k => {
-    const el = document.getElementById(k);
-    if (!el) return;
+    const el = document.getElementById(k); if (!el) return;
     el.addEventListener("input", () => { state[k] = Number(el.value); syncUI(); render(); });
     el.addEventListener("change", () => pushHistory());
     const v = document.querySelector(`[data-reset="${k}"]`);
     if (v) v.addEventListener("click", () => { state[k] = baseDefaults[k]; syncUI(); render(); pushHistory(); });
   });
 
-  // ===== HSL UI =====
+  // ===== HSL / 마스크 / 자르기 =====
   const hslMeta = [
-    { name: "빨강 (Red)", color: "#ef4444" }, { name: "주황 (Orange)", color: "#f97316" },
-    { name: "노랑 (Yellow)", color: "#eab308" }, { name: "초록 (Green)", color: "#22c55e" },
-    { name: "아쿠아 (Aqua)", color: "#06b6d4" }, { name: "파랑 (Blue)", color: "#3b82f6" },
-    { name: "보라 (Purple)", color: "#a855f7" }, { name: "마젠타 (Magenta)", color: "#ec4899" }
+    { name: "빨강", color: "#ef4444" }, { name: "주황", color: "#f97316" }, { name: "노랑", color: "#eab308" },
+    { name: "초록", color: "#22c55e" }, { name: "아쿠아", color: "#06b6d4" }, { name: "파랑", color: "#3b82f6" },
+    { name: "보라", color: "#a855f7" }, { name: "마젠타", color: "#ec4899" }
   ];
   const hslDotsEl = document.getElementById("hslDots");
   function syncHslUI() {
     hslDotsEl.innerHTML = "";
     hslMeta.forEach((m, i) => {
       const d = document.createElement("div");
-      const mod = state.hsl[i].some(v => v !== 0);
-      d.className = "hsl-dot" + (i === activeHslIdx ? " active" : "") + (mod ? " modified" : "");
-      d.style.background = m.color;
-      d.onclick = () => { activeHslIdx = i; syncHslUI(); };
+      d.className = "hsl-dot" + (i === activeHslIdx ? " active" : "") + (state.hsl[i].some(v => v !== 0) ? " modified" : "");
+      d.style.background = m.color; d.onclick = () => { activeHslIdx = i; syncHslUI(); };
       hslDotsEl.appendChild(d);
     });
     document.getElementById("hslTitle").textContent = hslMeta[activeHslIdx].name;
@@ -1468,28 +2435,24 @@
   });
   document.getElementById("btnResetHsl").onclick = () => { state.hsl = Array.from({ length: 8 }, () => [0,0,0]); syncHslUI(); render(); pushHistory(); };
 
-  // ===== 마스크 & 자르기 UI =====
   function syncMaskUI() {
     document.querySelectorAll("[data-masktype]").forEach(b => b.classList.toggle("active", Number(b.dataset.masktype) === state.maskType));
     const invBtn = document.getElementById("btnMaskInvert");
     invBtn.textContent = "반전: " + (state.maskInvert ? "ON" : "OFF");
     invBtn.classList.toggle("active", !!state.maskInvert);
     const mc = document.getElementById("maskControls");
-    mc.style.opacity = state.maskType > 0 ? "1" : "0.4";
-    mc.style.pointerEvents = state.maskType > 0 ? "auto" : "none";
+    mc.style.opacity = state.maskType > 0 ? "1" : "0.4"; mc.style.pointerEvents = state.maskType > 0 ? "auto" : "none";
   }
   document.querySelectorAll("[data-masktype]").forEach(b => { b.onclick = () => { state.maskType = Number(b.dataset.masktype); syncMaskUI(); render(); pushHistory(); }; });
   document.getElementById("btnMaskInvert").onclick = () => { state.maskInvert = state.maskInvert ? 0 : 1; syncMaskUI(); render(); pushHistory(); };
 
-  function syncCropUI() {
-    document.querySelectorAll("#aspectGrid .chip-btn").forEach(b => b.classList.toggle("active", Math.abs(Number(b.dataset.aspect) - state.aspect) < 0.01));
-  }
+  function syncCropUI() { document.querySelectorAll("#aspectGrid .chip-btn").forEach(b => b.classList.toggle("active", Math.abs(Number(b.dataset.aspect) - state.aspect) < 0.01)); }
   document.querySelectorAll("#aspectGrid .chip-btn").forEach(b => { b.onclick = () => { state.aspect = Number(b.dataset.aspect); syncCropUI(); render(); pushHistory(); }; });
   document.getElementById("btnRot90").onclick = () => { state.rot90 = (state.rot90 + 1) % 4; render(); pushHistory(); };
   document.getElementById("btnFlipH").onclick = () => { state.flipH *= -1; render(); pushHistory(); };
   document.getElementById("btnFlipV").onclick = () => { state.flipV *= -1; render(); pushHistory(); };
 
-  // ===== SNOW / Meitu 뷰티 원터치 팩 & 프로 필름 프리셋 =====
+  // ===== 프리셋 =====
   const beautyPresets = [
     { name: "XR Pro 청량", vals: { toneUp: 35, skinSmooth: 38, skinWhiten: 22, exposure: 10, contrast: 12, highlights: -15, shadows: 18, temp: -14, vibrance: 18, clarity: 10, sharpen: 14 } },
     { name: "복숭아 톤업", vals: { toneUp: 42, skinSmooth: 48, skinWhiten: 28, rosy: 42, exposure: 12, contrast: -8, shadows: 22, fade: 14, bloom: 22, temp: 8 } },
@@ -1498,74 +2461,54 @@
     { name: "크림 파스텔", vals: { toneUp: 32, skinSmooth: 42, skinWhiten: 35, rosy: 20, exposure: 20, contrast: -16, highlights: -22, shadows: 30, fade: 24, bloom: 24, saturation: -14 } },
     { name: "야간 플래시", vals: { toneUp: 72, skinSmooth: 35, exposure: 14, contrast: 16, shadows: 32, denoise: 35, bloom: 30, splitShadHue: 220, splitShadSat: 24, vignette: 32 } }
   ];
-
   const builtInPresets = [
     { name: "원본", vals: {} },
     { name: "코닥 포트라", vals: { exposure: 12, contrast: -8, highlights: -18, shadows: 22, fade: 20, temp: 16, tint: 6, vibrance: 14, saturation: -8, grain: 20, splitHighHue: 42, splitHighSat: 18 } },
     { name: "후지 클래식", vals: { contrast: 18, highlights: -22, shadows: 14, temp: -6, tint: 10, vibrance: 20, saturation: -12, clarity: 12, sharpen: 15, splitShadHue: 185, splitShadSat: 16 } },
     { name: "틸 & 오렌지", vals: { contrast: 24, highlights: -15, shadows: 10, clarity: 18, vibrance: 22, splitHighHue: 35, splitHighSat: 42, splitShadHue: 195, splitShadSat: 48, vignette: 25 } },
+    { name: "필카 빛샘", vals: { exposure: 6, contrast: 12, fade: 22, temp: 14, grain: 26, lightLeak: 45, bloom: 20, vignette: 22 } },
     { name: "도쿄 나이트", vals: { exposure: -15, contrast: 28, highlights: -25, blacks: -15, temp: -18, tint: 16, bloom: 35, ca: 22, splitShadHue: 225, splitShadSat: 35, splitHighHue: 320, splitHighSat: 20 } },
     { name: "무디 다크", vals: { exposure: -25, contrast: 30, highlights: -35, shadows: -12, fade: 14, temp: -10, saturation: -28, clarity: 22, vignette: 45 } },
-    { name: "따뜻한 오후", vals: { exposure: 16, contrast: 6, highlights: -18, shadows: 24, temp: 30, bloom: 22, fade: 12, splitHighHue: 45, splitHighSat: 25 } },
     { name: "흑백 스트릿", vals: { contrast: 42, highlights: 12, shadows: -20, clarity: 35, saturation: -100, sharpen: 25, grain: 30, vignette: 32 } },
     { name: "선명한 풍경", vals: { contrast: 16, highlights: -25, shadows: 22, dehaze: 22, clarity: 20, vibrance: 28, sharpen: 22 } }
   ];
 
-  const STORAGE_KEY = "loomraw_pro_custom_presets_v1";
+  const STORAGE_KEY = "loomraw_ultimate_presets_v1";
   let customPresets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-
   function applyPresetValues(vals, name) {
     activePreset = name;
     const keep = {
       aspect: state.aspect, rot90: state.rot90, flipH: state.flipH, flipV: state.flipV,
       straighten: state.straighten, perspV: state.perspV, perspH: state.perspH, lutStrength: state.lutStrength,
-      eyeBig: state.eyeBig, jawSlim: state.jawSlim, faceSlim: state.faceSlim, noseSlim: state.noseSlim
+      eyeBig: state.eyeBig, jawSlim: state.jawSlim, faceSlim: state.faceSlim, noseSlim: state.noseSlim,
+      lipColor: state.lipColor, lipAmt: state.lipAmt, blushAmt: state.blushAmt, eyeBright: state.eyeBright,
+      bgBlur: state.bgBlur, cutout: state.cutout
     };
     state = Object.assign(makeDefaultState(), cloneState(vals), keep);
     syncUI(); renderPresets(); render(); pushHistory();
   }
-
   function renderPresets() {
-    const bGrid = document.getElementById("beautyPresetGrid");
-    bGrid.innerHTML = "";
-    beautyPresets.forEach(p => {
-      const b = document.createElement("button");
-      b.className = "chip-btn beauty" + (activePreset === p.name ? " active" : "");
-      b.textContent = p.name;
-      b.onclick = () => applyPresetValues(p.vals, p.name);
-      bGrid.appendChild(b);
-    });
+    const fillGrid = (elId, arr, isBeauty) => {
+      const g = document.getElementById(elId); g.innerHTML = "";
+      arr.forEach(p => {
+        const b = document.createElement("button");
+        b.className = "chip-btn" + (isBeauty ? " beauty" : "") + (activePreset === p.name ? " active" : "");
+        b.textContent = p.name; b.onclick = () => applyPresetValues(p.vals, p.name);
+        g.appendChild(b);
+      });
+    };
+    fillGrid("beautyPresetGrid", beautyPresets, true);
+    fillGrid("presetGrid", builtInPresets, false);
 
-    const grid = document.getElementById("presetGrid");
-    grid.innerHTML = "";
-    builtInPresets.forEach(p => {
-      const b = document.createElement("button");
-      b.className = "chip-btn" + (activePreset === p.name ? " active" : "");
-      b.textContent = p.name;
-      b.onclick = () => applyPresetValues(p.vals, p.name);
-      grid.appendChild(b);
-    });
-
-    const cSec = document.getElementById("customPresetSec");
-    const cGrid = document.getElementById("customPresetGrid");
-    cSec.style.display = customPresets.length ? "block" : "none";
-    cGrid.innerHTML = "";
+    const cSec = document.getElementById("customPresetSec"), cGrid = document.getElementById("customPresetGrid");
+    cSec.style.display = customPresets.length ? "block" : "none"; cGrid.innerHTML = "";
     customPresets.forEach((p, idx) => {
       const b = document.createElement("button");
       b.className = "chip-btn" + (activePreset === "C:" + p.name ? " active" : "");
       b.textContent = p.name;
-      let pressTimer = null;
-      b.onpointerdown = () => {
-        pressTimer = setTimeout(() => {
-          if (confirm(`"${p.name}" 프리셋을 삭제할까요?`)) {
-            customPresets.splice(idx, 1);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets));
-            renderPresets();
-          }
-        }, 650);
-      };
-      b.onpointerup = () => clearTimeout(pressTimer);
-      b.onpointerleave = () => clearTimeout(pressTimer);
+      let t = null;
+      b.onpointerdown = () => { t = setTimeout(() => { if (confirm(`"${p.name}" 삭제할까요?`)) { customPresets.splice(idx, 1); localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets)); renderPresets(); } }, 650); };
+      b.onpointerup = () => clearTimeout(t); b.onpointerleave = () => clearTimeout(t);
       b.onclick = () => applyPresetValues(p.vals, "C:" + p.name);
       cGrid.appendChild(b);
     });
@@ -1573,26 +2516,68 @@
   renderPresets();
 
   document.getElementById("btnSavePreset").onclick = () => {
-    const name = prompt("저장할 프리셋 이름을 입력하세요:");
-    if (!name || !name.trim()) return;
+    const name = prompt("저장할 프리셋 이름:"); if (!name || !name.trim()) return;
     customPresets.push({ name: name.trim(), vals: cloneState(state) });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets));
-    activePreset = "C:" + name.trim();
-    renderPresets();
+    activePreset = "C:" + name.trim(); renderPresets();
   };
   document.getElementById("btnCopyJson").onclick = async () => {
-    const str = JSON.stringify(state);
-    try { await navigator.clipboard.writeText(str); showToast("설정 복사 완료"); }
-    catch { prompt("아래 코드를 복사하세요:", str); }
+    const s = JSON.stringify(state);
+    try { await navigator.clipboard.writeText(s); showToast("설정 복사 완료"); } catch { prompt("복사하세요:", s); }
   };
   document.getElementById("btnPasteJson").onclick = () => {
-    const str = prompt("복사한 보정 설정(JSON)을 붙여넣으세요:");
-    if (!str) return;
-    try { state = Object.assign(makeDefaultState(), JSON.parse(str)); syncUI(); render(); pushHistory(); }
-    catch { alert("올바른 설정 형식이 아닙니다."); }
+    const s = prompt("설정을 붙여넣으세요:"); if (!s) return;
+    try { state = Object.assign(makeDefaultState(), JSON.parse(s)); syncUI(); render(); pushHistory(); } catch { alert("형식 오류"); }
   };
 
-  // ===== 탭 전환 & 상단 버튼 =====
+  // ===== 3D LUT 불러오기 =====
+  const fileLut = document.getElementById("fileLut");
+  document.getElementById("btnLoadLut").onclick = () => fileLut.click();
+  fileLut.addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const text = await f.text(); let size = 0; const data = [];
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) continue;
+        if (line.startsWith("LUT_3D_SIZE")) { size = parseInt(line.split(/\s+/)[1], 10); continue; }
+        if (/^[A-Za-z]/.test(line)) continue;
+        const p = line.split(/\s+/); if (p.length >= 3) data.push(parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2]));
+      }
+      if (!size || data.length < size * size * size * 3) throw new Error("유효하지 않은 LUT");
+      const cols = Math.ceil(Math.sqrt(size)), rows = Math.ceil(size / cols), texW = cols * size, texH = rows * size;
+      const pixels = new Uint8Array(texW * texH * 4); let idx = 0;
+      for (let b = 0; b < size; b++) {
+        const col = b % cols, row = Math.floor(b / cols);
+        for (let g = 0; g < size; g++) for (let r = 0; r < size; r++) {
+          const p = ((row * size + g) * texW + (col * size + r)) * 4;
+          pixels[p] = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
+          pixels[p+1] = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
+          pixels[p+2] = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
+          pixels[p+3] = 255;
+        }
+      }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lutTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texW, texH, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      lutInfo = { has: true, size, cols, rows };
+      document.getElementById("lutName").textContent = f.name;
+      document.getElementById("lutName").classList.add("ok");
+      document.getElementById("btnClearLut").style.display = "inline-flex";
+      document.getElementById("lutStrengthRow").style.display = "block";
+      render();
+    } catch (err) { alert("LUT 로드 실패: " + err.message); }
+    fileLut.value = "";
+  });
+  document.getElementById("btnClearLut").onclick = () => {
+    lutInfo.has = false;
+    document.getElementById("lutName").textContent = ".cube 파일 미적용";
+    document.getElementById("lutName").classList.remove("ok");
+    document.getElementById("btnClearLut").style.display = "none";
+    document.getElementById("lutStrengthRow").style.display = "none";
+    render();
+  };
+
+  // ===== 탭 & 상단 버튼 =====
   document.querySelectorAll(".tab").forEach(tab => {
     tab.onclick = () => {
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -1601,7 +2586,6 @@
       document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
     };
   });
-
   document.getElementById("btnUndo").onclick = () => { if (histIdx > 0) { histIdx--; state = cloneState(history[histIdx]); syncUI(); render(); updateHistoryBtns(); } };
   document.getElementById("btnRedo").onclick = () => { if (histIdx < history.length - 1) { histIdx++; state = cloneState(history[histIdx]); syncUI(); render(); updateHistoryBtns(); } };
   document.getElementById("btnSplit").onclick = e => {
@@ -1614,117 +2598,9 @@
     document.getElementById("histWrap").style.display = showHist ? "block" : "none";
     if (showHist) updateHistogram();
   };
-  document.getElementById("btnReset").onclick = () => {
-    state = makeDefaultState(); activePreset = "원본";
-    syncUI(); renderPresets(); render(); pushHistory();
-  };
+  document.getElementById("btnReset").onclick = () => { state = makeDefaultState(); activePreset = "원본"; syncUI(); renderPresets(); render(); pushHistory(); };
 
-  // ===== 사진 열기 =====
-  const filePhoto = document.getElementById("filePhoto");
-  document.getElementById("btnOpen").onclick = () => filePhoto.click();
-  document.getElementById("emptyState").onclick = () => filePhoto.click();
-
-  filePhoto.addEventListener("change", e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      let w = img.naturalWidth, h = img.naturalHeight;
-      if (w > maxTex || h > maxTex) { const s = maxTex / Math.max(w, h); w = Math.floor(w*s); h = Math.floor(h*s); }
-      loadedImg = { img, origW: w, origH: h };
-
-      // 새 사진 로드 시 기존 얼굴 좌표 초기화
-      faceData.has = false;
-      faceStatusEl.className = "face-status";
-      faceStatusEl.textContent = "[AI 얼굴 인식]을 누르면 성형 보정이 활성화됩니다";
-      faceSlidersEl.style.opacity = "0.4";
-      faceSlidersEl.style.pointerEvents = "none";
-      btnResetFace.style.display = "none";
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, imgTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-
-      document.getElementById("emptyState").style.display = "none";
-      canvas.style.display = "block";
-      ["btnReset","btnSave","btnSplit","btnHist","btnAiAuto","btnQuickFlash","btnDetectFace"].forEach(id => {
-        document.getElementById(id).disabled = false;
-      });
-      updateHistoryBtns();
-      render();
-    };
-    img.src = url;
-    filePhoto.value = "";
-  });
-
-  // ===== 3D LUT 불러오기 =====
-  const fileLut = document.getElementById("fileLut");
-  document.getElementById("btnLoadLut").onclick = () => fileLut.click();
-  fileLut.addEventListener("change", async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      let size = 0; const data = [];
-      for (const raw of text.split(/\r?\n/)) {
-        const line = raw.trim();
-        if (!line || line.startsWith("#")) continue;
-        if (line.startsWith("LUT_3D_SIZE")) { size = parseInt(line.split(/\s+/)[1], 10); continue; }
-        if (/^[A-Za-z]/.test(line)) continue;
-        const p = line.split(/\s+/);
-        if (p.length >= 3) data.push(parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2]));
-      }
-      if (!size || data.length < size * size * size * 3) throw new Error("유효하지 않은 3D LUT");
-      const cols = Math.ceil(Math.sqrt(size)), rows = Math.ceil(size / cols);
-      const texW = cols * size, texH = rows * size;
-      const pixels = new Uint8Array(texW * texH * 4);
-      let idx = 0;
-      for (let b = 0; b < size; b++) {
-        const col = b % cols, row = Math.floor(b / cols);
-        for (let g = 0; g < size; g++) {
-          for (let r = 0; r < size; r++) {
-            const p = ((row * size + g) * texW + (col * size + r)) * 4;
-            pixels[p]   = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
-            pixels[p+1] = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
-            pixels[p+2] = Math.max(0, Math.min(255, Math.round(data[idx++] * 255)));
-            pixels[p+3] = 255;
-          }
-        }
-      }
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, lutTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texW, texH, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      lutInfo = { has: true, size, cols, rows };
-      document.getElementById("lutName").textContent = file.name;
-      document.getElementById("lutName").classList.add("loaded");
-      document.getElementById("btnClearLut").style.display = "inline-flex";
-      document.getElementById("lutStrengthRow").style.display = "block";
-      render();
-    } catch (err) { alert("LUT 로드 실패: " + err.message); }
-    fileLut.value = "";
-  });
-  document.getElementById("btnClearLut").onclick = () => {
-    lutInfo.has = false;
-    document.getElementById("lutName").textContent = ".cube 파일 미적용";
-    document.getElementById("lutName").classList.remove("loaded");
-    document.getElementById("btnClearLut").style.display = "none";
-    document.getElementById("lutStrengthRow").style.display = "none";
-    render();
-  };
-
-  // ===== 길게 눌러 원본 비교 =====
-  canvas.addEventListener("pointerdown", () => {
-    if (!loadedImg || splitMode) return;
-    bypass = true; badge.textContent = "원본"; badge.classList.add("show"); render();
-  });
-  const endBypass = () => { if (bypass) { bypass = false; badge.classList.remove("show"); render(); } };
-  window.addEventListener("pointerup", endBypass);
-  window.addEventListener("pointercancel", endBypass);
-
-  // ===== 원본 해상도 저장 =====
+  // ===== 원본 해상도 저장 (+ EXIF 프레임 / 날짜 스탬프 / 캐러셀 분할) =====
   const saveModal = document.getElementById("saveModal");
   document.getElementById("btnSave").onclick = () => {
     if (!loadedImg) return;
@@ -1734,53 +2610,112 @@
   };
   document.getElementById("btnCancelSave").onclick = () => saveModal.classList.remove("show");
 
+  function getDateStampStr(mode) {
+    if (mode === "exif" && exifData && exifData.date) {
+      const m = exifData.date.match(/(\d{4}):(\d{2}):(\d{2})/);
+      if (m) return `'${m[1].slice(2)} ${m[2]} ${m[3]}`;
+    }
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `'${String(d.getFullYear()).slice(2)} ${pad(d.getMonth() + 1)} ${pad(d.getDate())}`;
+  }
+
   document.getElementById("btnConfirmSave").onclick = () => {
     if (!loadedImg) return;
     const fmt = document.getElementById("exportFormat").value;
     const qual = Number(document.getElementById("exportQuality").value);
     const frame = document.getElementById("exportFrame").value;
+    const dateMode = document.getElementById("exportDateStamp").value;
+    const splitCnt = Number(document.getElementById("exportSplit").value);
     const wm = document.getElementById("exportWatermark").value.trim();
     const ext = fmt === "image/png" ? "png" : (fmt === "image/webp" ? "webp" : "jpg");
     saveModal.classList.remove("show");
 
     render(true);
-    const finishExport = outCanvas => {
-      outCanvas.toBlob(blob => {
-        render(false);
-        if (!blob) return;
-        const a = document.createElement("a");
-        const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
-        a.download = `LoomRawAI_${stamp}.${ext}`;
-        a.href = URL.createObjectURL(blob);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-      }, fmt, qual);
-    };
 
-    if (frame === "none" && !wm) {
-      finishExport(canvas);
-    } else {
-      const w = canvas.width, h = canvas.height;
-      const pad = frame === "none" ? 0 : Math.round(Math.min(w, h) * 0.055);
-      const botPad = frame === "polaroid" ? Math.round(pad * 3.4) : pad;
-      const out = document.createElement("canvas");
-      out.width = w + pad * 2; out.height = h + pad + botPad;
-      const octx = out.getContext("2d");
-      if (frame !== "none") {
-        octx.fillStyle = frame === "black" ? "#0b0b0d" : "#ffffff";
-        octx.fillRect(0, 0, out.width, out.height);
-      }
-      octx.drawImage(canvas, pad, pad);
-      if (wm) {
-        const fs = Math.max(18, Math.round(Math.min(w, h) * 0.026));
-        octx.font = `600 ${fs}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        octx.textAlign = frame === "polaroid" ? "center" : "right";
-        octx.fillStyle = (frame === "white" || frame === "polaroid") ? "rgba(30,30,35,0.75)" : "rgba(255,255,255,0.78)";
-        if (frame === "polaroid") octx.fillText(wm, out.width / 2, h + pad + botPad * 0.62);
-        else { octx.shadowColor = "rgba(0,0,0,0.45)"; octx.shadowBlur = 6; octx.fillText(wm, w + pad - fs*0.8, h + pad - fs*0.7); }
-      }
-      finishExport(out);
+    // 최종 합성 캔버스 구성
+    const w = canvas.width, h = canvas.height;
+    const pad = frame === "none" ? 0 : Math.round(Math.min(w, h) * 0.05);
+    const botPad = (frame === "polaroid" || frame === "exif") ? Math.round(Math.min(w, h) * 0.16) : pad;
+    const out = document.createElement("canvas");
+    out.width = w + pad * 2; out.height = h + pad + botPad;
+    const octx = out.getContext("2d");
+
+    if (frame !== "none") {
+      octx.fillStyle = frame === "black" ? "#0b0b0d" : "#ffffff";
+      octx.fillRect(0, 0, out.width, out.height);
     }
+    octx.drawImage(canvas, pad, pad);
+
+    // 필름 날짜 스탬프 (아날로그 주황빛)
+    if (dateMode !== "none") {
+      const ds = getDateStampStr(dateMode);
+      const fs = Math.max(20, Math.round(Math.min(w, h) * 0.036));
+      octx.save();
+      octx.font = `700 ${fs}px "Courier New", monospace`;
+      octx.textAlign = "right";
+      octx.shadowColor = "rgba(255, 80, 0, 0.9)";
+      octx.shadowBlur = Math.round(fs * 0.35);
+      octx.fillStyle = "#ff7b29";
+      octx.fillText(ds, pad + w - fs * 0.8, pad + h - fs * 0.7);
+      octx.restore();
+    }
+
+    // 라이카/후지 EXIF 프레임 텍스트
+    if (frame === "exif") {
+      const titleFs = Math.max(18, Math.round(botPad * 0.25));
+      const subFs = Math.max(13, Math.round(botPad * 0.16));
+      const modelTxt = (exifData && exifData.model) ? `${exifData.make ? exifData.make + " " : ""}${exifData.model}` : (wm || "LOOMRAW CAMERA");
+      const specParts = [];
+      if (exifData && exifData.focal) specParts.push(`${Math.round(exifData.focal)}mm`);
+      if (exifData && exifData.fnum) specParts.push(`f/${exifData.fnum.toFixed(1)}`);
+      if (exifData && exifData.exp) specParts.push(exifData.exp < 1 ? `1/${Math.round(1/exifData.exp)}s` : `${exifData.exp.toFixed(1)}s`);
+      if (exifData && exifData.iso) specParts.push(`ISO ${exifData.iso}`);
+      const specTxt = specParts.length ? specParts.join("  ") : getDateStampStr("today");
+
+      octx.fillStyle = "#18181c"; octx.textAlign = "center";
+      octx.font = `700 ${titleFs}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      octx.fillText(modelTxt, out.width / 2, pad + h + botPad * 0.44);
+      octx.fillStyle = "#6b7280";
+      octx.font = `500 ${subFs}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      octx.fillText(specTxt, out.width / 2, pad + h + botPad * 0.72);
+    } else if (wm) {
+      const fs = Math.max(18, Math.round(Math.min(w, h) * 0.026));
+      octx.font = `600 ${fs}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      octx.textAlign = frame === "polaroid" ? "center" : "right";
+      octx.fillStyle = (frame === "white" || frame === "polaroid") ? "rgba(30,30,35,0.75)" : "rgba(255,255,255,0.78)";
+      if (frame === "polaroid") octx.fillText(wm, out.width / 2, h + pad + botPad * 0.6);
+      else { octx.shadowColor = "rgba(0,0,0,0.45)"; octx.shadowBlur = 6; octx.fillText(wm, w + pad - fs*0.8, h + pad - fs*0.7); }
+    }
+
+    const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    const dlCanvas = (c, suffix = "") => new Promise(res => {
+      c.toBlob(blob => {
+        if (blob) {
+          const a = document.createElement("a");
+          a.download = `LoomRaw_${stamp}${suffix}.${ext}`;
+          a.href = URL.createObjectURL(blob); a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2500);
+        }
+        setTimeout(res, 250);
+      }, fmt, qual);
+    });
+
+    (async () => {
+      if (splitCnt === 1) {
+        await dlCanvas(out);
+      } else {
+        const sw = Math.floor(out.width / splitCnt);
+        for (let i = 0; i < splitCnt; i++) {
+          const slice = document.createElement("canvas");
+          slice.width = sw; slice.height = out.height;
+          slice.getContext("2d").drawImage(out, i * sw, 0, sw, out.height, 0, 0, sw, out.height);
+          await dlCanvas(slice, `_part${i + 1}`);
+        }
+      }
+      render(false);
+      showToast("✅ 저장 완료!");
+    })();
   };
 
   syncUI();
